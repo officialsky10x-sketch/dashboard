@@ -1,0 +1,3344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enhanced Sales Data & Record System</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <style>
+        :root {
+            --primary-color: #3b82f6;
+            --secondary-color: #1e40af;
+            --success-color: #10b981;
+            --warning-color: #f59e0b;
+            --danger-color: #ef4444;
+        }
+        
+        .gradient-bg {
+            background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
+        }
+        
+        .card-shadow {
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+        }
+        
+        .btn-primary {
+            background: var(--primary-color);
+            transition: all 0.3s ease;
+        }
+        
+        .btn-primary:hover {
+            background: var(--secondary-color);
+            transform: translateY(-2px);
+        }
+        
+        .alert {
+            animation: slideIn 0.5s ease-out;
+        }
+        
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .chart-container {
+            height: 400px !important;
+        }
+        
+        @media print {
+            body {
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+            .no-print {
+                display: none !important;
+            }
+        }
+        
+        .table-responsive {
+            overflow-x: auto;
+        }
+        
+        .sidebar {
+            min-height: 100vh;
+            transition: transform 0.3s ease;
+        }
+        
+        .content-area {
+            min-height: 100vh;
+        }
+        
+        /* Mobile Menu Styles */
+        .mobile-menu-btn {
+            display: none;
+        }
+        
+        @media (max-width: 1023px) {
+            .mobile-menu-btn {
+                display: block;
+            }
+            
+            .sidebar {
+                position: fixed;
+                top: 0;
+                left: 0;
+                z-index: 50;
+                transform: translateX(-100%);
+                width: 280px;
+            }
+            
+            .sidebar.open {
+                transform: translateX(0);
+            }
+            
+            .content-area {
+                width: 100%;
+            }
+            
+            .mobile-overlay {
+                position: fixed;
+                top: 0;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                background-color: rgba(0, 0, 0, 0.5);
+                z-index: 40;
+                display: none;
+            }
+            
+            .mobile-overlay.active {
+                display: block;
+            }
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 100;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+        }
+        
+        .modal.active {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .modal-content {
+            background: white;
+            padding: 2rem;
+            border-radius: 0.75rem;
+            width: 90%;
+            max-width: 500px;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        
+        .filter-section {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 0.5rem;
+            padding: 1rem;
+            margin-bottom: 1rem;
+        }
+        
+        @media (max-width: 768px) {
+            .grid-cols-1 {
+                grid-template-columns: repeat(1, minmax(0, 1fr));
+            }
+            
+            .md\:grid-cols-2 {
+                grid-template-columns: repeat(1, minmax(0, 1fr));
+            }
+            
+            .lg\:grid-cols-4 {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+            
+            .table-responsive {
+                font-size: 0.875rem;
+            }
+            
+            .px-4 {
+                padding-left: 0.5rem;
+                padding-right: 0.5rem;
+            }
+        }
+
+        .bonus-alert {
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+
+        .disabled-btn {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+<body class="bg-gray-100">
+    <!-- Login Screen -->
+    <div id="loginScreen" class="min-h-screen flex items-center justify-center gradient-bg">
+        <div class="bg-white p-8 rounded-xl card-shadow w-full max-w-md mx-4">
+            <div class="text-center mb-8">
+                <i class="fas fa-chart-line text-4xl text-blue-600 mb-4"></i>
+                <h1 class="text-3xl font-bold text-gray-800">Sales Data System</h1>
+                <p class="text-gray-600 mt-2">Secure Login Portal</p>
+            </div>
+            
+            <form id="loginForm" class="space-y-6">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">User Type</label>
+                    <select id="userType" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                        <option value="admin">Administrator</option>
+                        <option value="executive">Sales Executive</option>
+                    </select>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Username</label>
+                    <input type="text" id="username" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="Enter username" required>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Password</label>
+                    <input type="password" id="password" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="Enter password" required>
+                </div>
+                
+                <button type="submit" class="w-full btn-primary text-white py-3 rounded-lg font-medium hover:shadow-lg transition-all duration-300">
+                    <i class="fas fa-sign-in-alt mr-2"></i>Login
+                </button>
+            </form>
+            
+            <div class="mt-6 p-4 bg-blue-50 rounded-lg">
+                <h3 class="font-medium text-blue-800 mb-2">Demo Credentials:</h3>
+                <p class="text-sm text-blue-700"><strong>Admin:</strong> admin / admin123</p>
+                <p class="text-sm text-blue-700"><strong>Executive:</strong> exec1 / exec123</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Mobile Overlay -->
+    <div id="mobileOverlay" class="mobile-overlay"></div>
+
+    <!-- Admin Dashboard -->
+    <div id="adminDashboard" class="hidden">
+        <div class="flex min-h-screen">
+            <!-- Mobile Menu Button -->
+            <button id="mobileMenuBtn" class="mobile-menu-btn fixed top-4 left-4 z-50 bg-gray-800 text-white p-3 rounded-lg lg:hidden">
+                <i class="fas fa-bars"></i>
+            </button>
+            
+            <!-- Sidebar -->
+            <div id="adminSidebar" class="bg-gray-800 text-white w-64 sidebar">
+                <div class="p-6">
+                    <div class="flex items-center justify-between mb-8">
+                        <div class="flex items-center">
+                            <i class="fas fa-user-shield text-2xl mr-3"></i>
+                            <div>
+                                <h2 class="text-xl font-bold">Admin Panel</h2>
+                                <p class="text-gray-300 text-sm" id="adminName">Administrator</p>
+                            </div>
+                        </div>
+                        <button id="closeMobileMenu" class="lg:hidden text-white">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                    
+                    <nav class="space-y-2">
+                        <button onclick="showAdminSection('dashboard')" class="admin-nav-btn w-full text-left px-4 py-3 rounded-lg hover:bg-gray-700 transition-colors bg-gray-700">
+                            <i class="fas fa-tachometer-alt mr-3"></i>Dashboard
+                        </button>
+                        <button onclick="showAdminSection('realtime')" class="admin-nav-btn w-full text-left px-4 py-3 rounded-lg hover:bg-gray-700 transition-colors">
+                            <i class="fas fa-chart-line mr-3"></i>Real-time Sales
+                        </button>
+                        <button onclick="showAdminSection('dataReport')" class="admin-nav-btn w-full text-left px-4 py-3 rounded-lg hover:bg-gray-700 transition-colors">
+                            <i class="fas fa-table mr-3"></i>Sales Data Report
+                        </button>
+                        <button onclick="showAdminSection('executives')" class="admin-nav-btn w-full text-left px-4 py-3 rounded-lg hover:bg-gray-700 transition-colors">
+                            <i class="fas fa-users mr-3"></i>Manage Executives
+                        </button>
+                        <button onclick="showAdminSection('incentives')" class="admin-nav-btn w-full text-left px-4 py-3 rounded-lg hover:bg-gray-700 transition-colors">
+                            <i class="fas fa-trophy mr-3"></i>Incentive Programs
+                        </button>
+                        <button onclick="showAdminSection('salesManagement')" class="admin-nav-btn w-full text-left px-4 py-3 rounded-lg hover:bg-gray-700 transition-colors">
+                            <i class="fas fa-edit mr-3"></i>Sales Management
+                        </button>
+                        <button onclick="showAdminSection('reports')" class="admin-nav-btn w-full text-left px-4 py-3 rounded-lg hover:bg-gray-700 transition-colors">
+                            <i class="fas fa-chart-bar mr-3"></i>Reports
+                        </button>
+                        <button onclick="logout()" class="w-full text-left px-4 py-3 rounded-lg hover:bg-red-600 transition-colors">
+                            <i class="fas fa-sign-out-alt mr-3"></i>Logout
+                        </button>
+                    </nav>
+                </div>
+            </div>
+            
+            <!-- Main Content -->
+            <div class="flex-1 content-area lg:ml-0">
+                <!-- Admin Dashboard Section -->
+                <div id="adminDashboardSection" class="admin-section p-4 lg:p-6 pt-16 lg:pt-6">
+                    <div class="mb-8">
+                        <h1 class="text-2xl lg:text-3xl font-bold text-gray-800 mb-2">Dashboard Overview</h1>
+                        <p class="text-gray-600">Monitor sales performance and team metrics</p>
+                    </div>
+                    
+                    <!-- Alert Messages -->
+                    <div id="adminAlerts" class="mb-6"></div>
+                    
+                    <!-- Stats Cards -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                        <div class="bg-white p-6 rounded-xl card-shadow">
+                            <div class="flex items-center">
+                                <div class="bg-blue-100 p-3 rounded-full">
+                                    <i class="fas fa-users text-blue-600 text-xl"></i>
+                                </div>
+                                <div class="ml-4">
+                                    <p class="text-gray-600 text-sm">Total Executives</p>
+                                    <p class="text-2xl font-bold text-gray-800" id="totalExecutives">0</p>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="bg-white p-6 rounded-xl card-shadow">
+                            <div class="flex items-center">
+                                <div class="bg-green-100 p-3 rounded-full">
+                                    <i class="fas fa-chart-line text-green-600 text-xl"></i>
+                                </div>
+                                <div class="ml-4">
+                                    <p class="text-gray-600 text-sm">Today's Sales</p>
+                                    <p class="text-2xl font-bold text-gray-800" id="todaySales">0</p>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="bg-white p-6 rounded-xl card-shadow">
+                            <div class="flex items-center">
+                                <div class="bg-yellow-100 p-3 rounded-full">
+                                    <i class="fas fa-calendar-week text-yellow-600 text-xl"></i>
+                                </div>
+                                <div class="ml-4">
+                                    <p class="text-gray-600 text-sm">Total Sales</p>
+                                    <p class="text-2xl font-bold text-gray-800" id="totalSalesCount">0</p>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="bg-white p-6 rounded-xl card-shadow">
+                            <div class="flex items-center">
+                                <div class="bg-purple-100 p-3 rounded-full">
+                                    <i class="fas fa-rupee-sign text-purple-600 text-xl"></i>
+                                </div>
+                                <div class="ml-4">
+                                    <p class="text-gray-600 text-sm">Total Revenue</p>
+                                    <p class="text-2xl font-bold text-gray-800" id="totalRevenue">₹0</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Charts -->
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+                        <div class="bg-white p-6 rounded-xl card-shadow">
+                            <h3 class="text-lg font-semibold mb-4">Sales Performance</h3>
+                            <div class="chart-container">
+                                <canvas id="salesChart"></canvas>
+                            </div>
+                        </div>
+                        
+                        <div class="bg-white p-6 rounded-xl card-shadow">
+                            <h3 class="text-lg font-semibold mb-4">Executive Performance</h3>
+                            <div class="chart-container">
+                                <canvas id="executiveChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Recent Activity -->
+                    <div class="bg-white p-6 rounded-xl card-shadow">
+                        <h3 class="text-lg font-semibold mb-4">Recent Sales Activity</h3>
+                        <div class="table-responsive">
+                            <table class="w-full text-sm">
+                                <thead class="bg-gray-50">
+                                    <tr>
+                                        <th class="px-2 lg:px-4 py-3 text-left">Executive</th>
+                                        <th class="px-2 lg:px-4 py-3 text-left">Customer</th>
+                                        <th class="px-2 lg:px-4 py-3 text-left">Product</th>
+                                        <th class="px-2 lg:px-4 py-3 text-left">Quantity</th>
+                                        <th class="px-2 lg:px-4 py-3 text-left">Age</th>
+                                        <th class="px-2 lg:px-4 py-3 text-left hidden lg:table-cell">Phone</th>
+                                        <th class="px-2 lg:px-4 py-3 text-left hidden lg:table-cell">Address</th>
+                                        <th class="px-2 lg:px-4 py-3 text-left">Date</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="recentActivityTable">
+                                    <tr>
+                                        <td colspan="8" class="px-4 py-8 text-center text-gray-500">No recent activity</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Real-time Sales Section -->
+                <div id="adminRealtimeSection" class="admin-section hidden p-4 lg:p-6 pt-16 lg:pt-6">
+                    <div class="mb-8">
+                        <h1 class="text-2xl lg:text-3xl font-bold text-gray-800 mb-2">Real-time Sales Data</h1>
+                        <p class="text-gray-600">Live sales data with filtering options</p>
+                    </div>
+                    
+                    <!-- Filters -->
+                    <div class="filter-section mb-6">
+                        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4">
+                            <select id="realtimeExecutiveFilter" class="px-4 py-2 border rounded-lg">
+                                <option value="all">All Executives</option>
+                            </select>
+                            <select id="realtimePeriodFilter" class="px-4 py-2 border rounded-lg">
+                                <option value="today">Today</option>
+                                <option value="week">This Week</option>
+                                <option value="month">This Month</option>
+                                <option value="all">All Time</option>
+                            </select>
+                            <input type="date" id="realtimeDateFilter" class="px-4 py-2 border rounded-lg">
+                            <button onclick="filterRealtimeData()" class="btn-primary text-white py-2 rounded-lg">
+                                <i class="fas fa-filter mr-2"></i>Filter
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Real-time Sales Table -->
+                    <div class="bg-white p-6 rounded-xl card-shadow">
+                        <div class="flex justify-between items-center mb-4">
+                            <h3 class="text-lg font-semibold">Sales Data</h3>
+                            <button onclick="exportRealtimeData()" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg">
+                                <i class="fas fa-download mr-2"></i>Export Excel
+                            </button>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="w-full text-sm">
+                                <thead class="bg-gray-50">
+                                    <tr>
+                                        <th class="px-2 lg:px-4 py-3 text-left">Executive</th>
+                                        <th class="px-2 lg:px-4 py-3 text-left">Customer</th>
+                                        <th class="px-2 lg:px-4 py-3 text-left">Age</th>
+                                        <th class="px-2 lg:px-4 py-3 text-left">Phone</th>
+                                        <th class="px-2 lg:px-4 py-3 text-left hidden lg:table-cell">Address</th>
+                                        <th class="px-2 lg:px-4 py-3 text-left">Product</th>
+                                        <th class="px-2 lg:px-4 py-3 text-left">Quantity</th>
+                                        <th class="px-2 lg:px-4 py-3 text-left">Price</th>
+                                        <th class="px-2 lg:px-4 py-3 text-left hidden lg:table-cell">Problem</th>
+                                        <th class="px-2 lg:px-4 py-3 text-left">Date</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="realtimeSalesTable">
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Sales Data Report Section -->
+                <div id="adminDataReportSection" class="admin-section hidden p-4 lg:p-6 pt-16 lg:pt-6">
+                    <div class="mb-8">
+                        <h1 class="text-2xl lg:text-3xl font-bold text-gray-800 mb-2">Sales Data Report</h1>
+                        <p class="text-gray-600">Track yesterday, today and weekly data in tabular format</p>
+                    </div>
+                    
+                    <!-- Filters -->
+                    <div class="filter-section mb-6">
+                        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4">
+                            <select id="dataReportExecutiveFilter" class="px-4 py-2 border rounded-lg">
+                                <option value="all">All Executives</option>
+                            </select>
+                            <select id="dataReportPeriodFilter" class="px-4 py-2 border rounded-lg">
+                                <option value="today">Today</option>
+                                <option value="yesterday">Yesterday</option>
+                                <option value="week">This Week</option>
+                                <option value="all">All Time</option>
+                            </select>
+                            <input type="date" id="dataReportDateFilter" class="px-4 py-2 border rounded-lg">
+                            <button onclick="filterDataReport()" class="btn-primary text-white py-2 rounded-lg">
+                                <i class="fas fa-filter mr-2"></i>Filter
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Sales Data Table -->
+                    <div class="bg-white p-6 rounded-xl card-shadow">
+                        <div class="flex justify-between items-center mb-4">
+                            <h3 class="text-lg font-semibold">Sales Data Report</h3>
+                            <button onclick="exportDataReport()" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg">
+                                <i class="fas fa-download mr-2"></i>Export Excel
+                            </button>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="w-full text-sm">
+                                <thead class="bg-gray-50">
+                                    <tr>
+                                        <th class="px-2 lg:px-4 py-3 text-left">Executive</th>
+                                        <th class="px-2 lg:px-4 py-3 text-left">Customer</th>
+                                        <th class="px-2 lg:px-4 py-3 text-left">Age</th>
+                                        <th class="px-2 lg:px-4 py-3 text-left">Phone</th>
+                                        <th class="px-2 lg:px-4 py-3 text-left">Product</th>
+                                        <th class="px-2 lg:px-4 py-3 text-left">Quantity</th>
+                                        <th class="px-2 lg:px-4 py-3 text-left">Price</th>
+                                        <th class="px-2 lg:px-4 py-3 text-left">Total</th>
+                                        <th class="px-2 lg:px-4 py-3 text-left">Date</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="dataReportTable">
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Manage Executives Section -->
+                <div id="adminExecutivesSection" class="admin-section hidden p-4 lg:p-6 pt-16 lg:pt-6">
+                    <div class="mb-8">
+                        <h1 class="text-2xl lg:text-3xl font-bold text-gray-800 mb-2">Manage Sales Executives</h1>
+                        <p class="text-gray-600">Add, edit, or remove sales executives</p>
+                    </div>
+                    
+                    <!-- Add Executive Form -->
+                    <div class="bg-white p-6 rounded-xl card-shadow mb-8">
+                        <h3 class="text-lg font-semibold mb-4">Add New Executive</h3>
+                        <form id="addExecutiveForm" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <input type="text" id="execName" placeholder="Full Name" class="px-4 py-2 border rounded-lg" required>
+                            <input type="text" id="execUsername" placeholder="Username" class="px-4 py-2 border rounded-lg" required>
+                            <input type="password" id="execPassword" placeholder="Password" class="px-4 py-2 border rounded-lg" required>
+                            <button type="submit" class="md:col-span-3 btn-primary text-white py-2 rounded-lg">
+                                <i class="fas fa-plus mr-2"></i>Add Executive
+                            </button>
+                        </form>
+                    </div>
+                    
+                    <!-- Executives List -->
+                    <div class="bg-white p-6 rounded-xl card-shadow">
+                        <h3 class="text-lg font-semibold mb-4">Current Executives</h3>
+                        <div class="table-responsive">
+                            <table class="w-full text-sm">
+                                <thead class="bg-gray-50">
+                                    <tr>
+                                        <th class="px-2 lg:px-4 py-3 text-left">Name</th>
+                                        <th class="px-2 lg:px-4 py-3 text-left">Username</th>
+                                        <th class="px-2 lg:px-4 py-3 text-left">Total Sales</th>
+                                        <th class="px-2 lg:px-4 py-3 text-left hidden lg:table-cell">Current System</th>
+                                        <th class="px-2 lg:px-4 py-3 text-left">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="executivesTable">
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Incentive Programs Section -->
+                <div id="adminIncentivesSection" class="admin-section hidden p-4 lg:p-6 pt-16 lg:pt-6">
+                    <div class="mb-8">
+                        <h1 class="text-2xl lg:text-3xl font-bold text-gray-800 mb-2">Sales Incentive Programs</h1>
+                        <p class="text-gray-600">Manage executive incentive programs and bonus tracking</p>
+                    </div>
+                    
+                    <!-- Bonus Alerts -->
+                    <div id="bonusAlerts" class="mb-6"></div>
+                    
+                    <!-- Executive Incentive Programs -->
+                    <div class="bg-white p-6 rounded-xl card-shadow mb-8">
+                        <h3 class="text-lg font-semibold mb-4">Executive Incentive Status</h3>
+                        <div class="table-responsive">
+                            <table class="w-full text-sm">
+                                <thead class="bg-gray-50">
+                                    <tr>
+                                        <th class="px-2 lg:px-4 py-3 text-left">Executive</th>
+                                        <th class="px-2 lg:px-4 py-3 text-left">Current System</th>
+                                        <th class="px-2 lg:px-4 py-3 text-left">Weekly Sales</th>
+                                        <th class="px-2 lg:px-4 py-3 text-left">Bonus Level</th>
+                                        <th class="px-2 lg:px-4 py-3 text-left">Bonus Amount</th>
+                                        <th class="px-2 lg:px-4 py-3 text-left">Last Bonus</th>
+                                        <th class="px-2 lg:px-4 py-3 text-left">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="incentiveStatusTable">
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    
+                    <!-- Bonus History -->
+                    <div class="bg-white p-6 rounded-xl card-shadow">
+                        <h3 class="text-lg font-semibold mb-4">Bonus History</h3>
+                        <div class="table-responsive">
+                            <table class="w-full text-sm">
+                                <thead class="bg-gray-50">
+                                    <tr>
+                                        <th class="px-2 lg:px-4 py-3 text-left">Executive</th>
+                                        <th class="px-2 lg:px-4 py-3 text-left">Week Period</th>
+                                        <th class="px-2 lg:px-4 py-3 text-left">Sales Count</th>
+                                        <th class="px-2 lg:px-4 py-3 text-left">Bonus Level</th>
+                                        <th class="px-2 lg:px-4 py-3 text-left">Bonus Amount</th>
+                                        <th class="px-2 lg:px-4 py-3 text-left">Status</th>
+                                        <th class="px-2 lg:px-4 py-3 text-left">Date Given</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="bonusHistoryAdminTable">
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Sales Management Section -->
+                <div id="adminSalesManagementSection" class="admin-section hidden p-4 lg:p-6 pt-16 lg:pt-6">
+                    <div class="mb-8">
+                        <h1 class="text-2xl lg:text-3xl font-bold text-gray-800 mb-2">Sales Data Management</h1>
+                        <p class="text-gray-600">Add, edit, delete sales data for all executives</p>
+                    </div>
+                    
+                    <!-- Add Sales Form -->
+                    <div class="bg-white p-6 rounded-xl card-shadow mb-8">
+                        <h3 class="text-lg font-semibold mb-4">Add Sales Record</h3>
+                        <form id="adminAddSalesForm" class="space-y-6">
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Select Executive *</label>
+                                    <select id="adminSalesExecutive" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" required>
+                                        <option value="">Select Executive</option>
+                                    </select>
+                                </div>
+                                
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Sale Date *</label>
+                                    <input type="date" id="adminSaleDate" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" required>
+                                </div>
+                                
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Customer Name *</label>
+                                    <input type="text" id="adminCustomerName" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" required>
+                                </div>
+                                
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Customer Age *</label>
+                                    <input type="number" id="adminCustomerAge" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" required>
+                                </div>
+                                
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Phone Number *</label>
+                                    <input type="tel" id="adminCustomerPhone" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" required>
+                                </div>
+                                
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Product Name *</label>
+                                    <input type="text" id="adminProductName" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" required>
+                                </div>
+                                
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Quantity *</label>
+                                    <input type="number" id="adminProductQuantity" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" min="1" required>
+                                </div>
+                                
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Product Price (₹) *</label>
+                                    <input type="number" id="adminProductPrice" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" min="0" step="0.01" required>
+                                </div>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Customer Address *</label>
+                                <textarea id="adminCustomerAddress" rows="3" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" required></textarea>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Problem Description *</label>
+                                <textarea id="adminProblemDescription" rows="3" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" placeholder="Describe the customer's problem or requirement" required></textarea>
+                            </div>
+                            
+                            <button type="submit" class="w-full btn-primary text-white py-3 rounded-lg font-medium">
+                                <i class="fas fa-plus mr-2"></i>Add Sales Record
+                            </button>
+                        </form>
+                    </div>
+                    
+                    <!-- Sales Management Filters -->
+                    <div class="filter-section mb-6">
+                        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4">
+                            <select id="salesMgmtExecutiveFilter" class="px-4 py-2 border rounded-lg">
+                                <option value="all">All Executives</option>
+                            </select>
+                            <select id="salesMgmtPeriodFilter" class="px-4 py-2 border rounded-lg">
+                                <option value="daily">Daily</option>
+                                <option value="weekly">Weekly</option>
+                                <option value="monthly">Monthly</option>
+                                <option value="yearly">Yearly</option>
+                                <option value="all">All Time</option>
+                            </select>
+                            <input type="date" id="salesMgmtDateFilter" class="px-4 py-2 border rounded-lg">
+                            <button onclick="filterSalesManagement()" class="btn-primary text-white py-2 rounded-lg">
+                                <i class="fas fa-filter mr-2"></i>Filter
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Sales Management Table -->
+                    <div class="bg-white p-6 rounded-xl card-shadow">
+                        <h3 class="text-lg font-semibold mb-4">All Sales Records</h3>
+                        <div class="table-responsive">
+                            <table class="w-full text-sm">
+                                <thead class="bg-gray-50">
+                                    <tr>
+                                        <th class="px-2 lg:px-4 py-3 text-left">Executive</th>
+                                        <th class="px-2 lg:px-4 py-3 text-left">Date</th>
+                                        <th class="px-2 lg:px-4 py-3 text-left">Customer</th>
+                                        <th class="px-2 lg:px-4 py-3 text-left">Product</th>
+                                        <th class="px-2 lg:px-4 py-3 text-left">Quantity</th>
+                                        <th class="px-2 lg:px-4 py-3 text-left">Price</th>
+                                        <th class="px-2 lg:px-4 py-3 text-left">Total</th>
+                                        <th class="px-2 lg:px-4 py-3 text-left">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="salesManagementTable">
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Reports Section -->
+                <div id="adminReportsSection" class="admin-section hidden p-4 lg:p-6 pt-16 lg:pt-6">
+                    <div class="mb-8">
+                        <h1 class="text-2xl lg:text-3xl font-bold text-gray-800 mb-2">Sales Reports</h1>
+                        <p class="text-gray-600">Detailed analytics and reports</p>
+                    </div>
+                    
+                    <!-- Report Filters -->
+                    <div class="bg-white p-6 rounded-xl card-shadow mb-8">
+                        <h3 class="text-lg font-semibold mb-4">Report Filters</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                            <select id="reportExecutive" class="px-4 py-2 border rounded-lg">
+                                <option value="all">All Executives</option>
+                            </select>
+                            <select id="reportPeriod" class="px-4 py-2 border rounded-lg">
+                                <option value="daily">Daily</option>
+                                <option value="weekly">Weekly</option>
+                                <option value="monthly">Monthly</option>
+                                <option value="yearly">Yearly</option>
+                            </select>
+                            <input type="date" id="reportStartDate" class="px-4 py-2 border rounded-lg">
+                            <div class="flex gap-2">
+                                <button onclick="generateReport()" class="btn-primary text-white py-2 px-4 rounded-lg flex-1">
+                                    <i class="fas fa-chart-bar mr-2"></i>Generate
+                                </button>
+                                <button onclick="exportDetailedReport()" class="bg-green-600 hover:bg-green-700 text-white py-2 px-4 rounded-lg">
+                                    <i class="fas fa-download mr-2"></i>Export
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Report Results -->
+                    <div id="reportResults" class="bg-white p-6 rounded-xl card-shadow">
+                        <h3 class="text-lg font-semibold mb-4">Report Results</h3>
+                        <div class="text-center py-8 text-gray-500">
+                            Select filters and click "Generate Report" to view results
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Executive Dashboard -->
+    <div id="executiveDashboard" class="hidden">
+        <div class="flex min-h-screen">
+            <!-- Mobile Menu Button -->
+            <button id="execMobileMenuBtn" class="mobile-menu-btn fixed top-4 left-4 z-50 bg-gray-800 text-white p-3 rounded-lg lg:hidden">
+                <i class="fas fa-bars"></i>
+            </button>
+            
+            <!-- Sidebar -->
+            <div id="executiveSidebar" class="bg-gray-800 text-white w-64 sidebar">
+                <div class="p-6">
+                    <div class="flex items-center justify-between mb-8">
+                        <div class="flex items-center">
+                            <i class="fas fa-user text-2xl mr-3"></i>
+                            <div>
+                                <h2 class="text-xl font-bold" id="executiveName">Executive</h2>
+                                <p class="text-gray-300 text-sm">Sales Executive</p>
+                            </div>
+                        </div>
+                        <button id="closeExecMobileMenu" class="lg:hidden text-white">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                    
+                    <nav class="space-y-2">
+                        <button onclick="showExecutiveSection('dashboard')" class="exec-nav-btn w-full text-left px-4 py-3 rounded-lg hover:bg-gray-700 transition-colors bg-gray-700">
+                            <i class="fas fa-tachometer-alt mr-3"></i>Dashboard
+                        </button>
+                        <button onclick="showExecutiveSection('incentive')" class="exec-nav-btn w-full text-left px-4 py-3 rounded-lg hover:bg-gray-700 transition-colors">
+                            <i class="fas fa-trophy mr-3"></i>Incentive Program
+                        </button>
+                        <button onclick="showExecutiveSection('sales')" class="exec-nav-btn w-full text-left px-4 py-3 rounded-lg hover:bg-gray-700 transition-colors">
+                            <i class="fas fa-plus mr-3"></i>Add Sales
+                        </button>
+                        <button onclick="showExecutiveSection('records')" class="exec-nav-btn w-full text-left px-4 py-3 rounded-lg hover:bg-gray-700 transition-colors">
+                            <i class="fas fa-list mr-3"></i>Sales Records
+                        </button>
+                        <button onclick="logout()" class="w-full text-left px-4 py-3 rounded-lg hover:bg-red-600 transition-colors">
+                            <i class="fas fa-sign-out-alt mr-3"></i>Logout
+                        </button>
+                    </nav>
+                </div>
+            </div>
+            
+            <!-- Main Content -->
+            <div class="flex-1 content-area">
+                <!-- Executive Dashboard Section -->
+                <div id="executiveDashboardSection" class="exec-section p-4 lg:p-6 pt-16 lg:pt-6">
+                    <div class="mb-8">
+                        <h1 class="text-2xl lg:text-3xl font-bold text-gray-800 mb-2">Sales Dashboard</h1>
+                        <p class="text-gray-600">Track your performance and earnings</p>
+                    </div>
+                    
+                    <!-- Alert Messages -->
+                    <div id="executiveAlerts" class="mb-6"></div>
+                    
+                    <!-- Performance Stats -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                        <div class="bg-white p-6 rounded-xl card-shadow">
+                            <div class="flex items-center">
+                                <div class="bg-blue-100 p-3 rounded-full">
+                                    <i class="fas fa-calendar-day text-blue-600 text-xl"></i>
+                                </div>
+                                <div class="ml-4">
+                                    <p class="text-gray-600 text-sm">Today's Sales</p>
+                                    <p class="text-2xl font-bold text-gray-800" id="execTodaySales">0</p>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="bg-white p-6 rounded-xl card-shadow">
+                            <div class="flex items-center">
+                                <div class="bg-green-100 p-3 rounded-full">
+                                    <i class="fas fa-calendar-week text-green-600 text-xl"></i>
+                                </div>
+                                <div class="ml-4">
+                                    <p class="text-gray-600 text-sm">Weekly Sales</p>
+                                    <p class="text-2xl font-bold text-gray-800" id="execWeeklySales">0</p>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="bg-white p-6 rounded-xl card-shadow">
+                            <div class="flex items-center">
+                                <div class="bg-yellow-100 p-3 rounded-full">
+                                    <i class="fas fa-trophy text-yellow-600 text-xl"></i>
+                                </div>
+                                <div class="ml-4">
+                                    <p class="text-gray-600 text-sm">Current Bonus Level</p>
+                                    <p class="text-2xl font-bold text-gray-800" id="execBonusLevel">None</p>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="bg-white p-6 rounded-xl card-shadow">
+                            <div class="flex items-center">
+                                <div class="bg-purple-100 p-3 rounded-full">
+                                    <i class="fas fa-rupee-sign text-purple-600 text-xl"></i>
+                                </div>
+                                <div class="ml-4">
+                                    <p class="text-gray-600 text-sm">Weekly Bonus</p>
+                                    <p class="text-2xl font-bold text-gray-800" id="execWeeklyBonus">₹0</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Progress Chart -->
+                    <div class="bg-white p-6 rounded-xl card-shadow mb-8">
+                        <h3 class="text-lg font-semibold mb-4">Weekly Progress</h3>
+                        <div class="chart-container">
+                            <canvas id="execProgressChart"></canvas>
+                        </div>
+                    </div>
+                    
+                    <!-- Incentive Status -->
+                    <div class="bg-white p-6 rounded-xl card-shadow">
+                        <h3 class="text-lg font-semibold mb-4">Incentive Program Status</h3>
+                        <div id="incentiveStatus">
+                            <div class="text-center py-8 text-gray-500">
+                                Please select an incentive program to start tracking your progress
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Incentive Program Section -->
+                <div id="executiveIncentiveSection" class="exec-section hidden p-4 lg:p-6 pt-16 lg:pt-6">
+                    <div class="mb-8">
+                        <h1 class="text-2xl lg:text-3xl font-bold text-gray-800 mb-2">Sales Incentive Program</h1>
+                        <p class="text-gray-600">Choose your gamification system</p>
+                    </div>
+                    
+                    <div id="incentiveSelection" class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+                        <!-- S1 System -->
+                        <div class="bg-white p-6 rounded-xl card-shadow">
+                            <div class="text-center mb-6">
+                                <i class="fas fa-star text-4xl text-blue-600 mb-4"></i>
+                                <h3 class="text-2xl font-bold text-gray-800">S1 System</h3>
+                                <p class="text-gray-600">15 Leads per Day Target</p>
+                            </div>
+                            
+                            <div class="space-y-4 mb-6" id="s1Details">
+                                <div class="p-3 bg-blue-50 rounded-lg">
+                                    <div class="flex justify-between items-center">
+                                        <span class="font-medium">Bonus L1 (≥15 sales)</span>
+                                        <span class="text-blue-600 font-bold">₹1,000</span>
+                                    </div>
+                                    <p class="text-sm text-gray-600 mt-1">Achieve 15 or more weekly sales to unlock this bonus level.</p>
+                                </div>
+                                <div class="p-3 bg-blue-50 rounded-lg">
+                                    <div class="flex justify-between items-center">
+                                        <span class="font-medium">Bonus L2 (≥17 sales)</span>
+                                        <span class="text-blue-600 font-bold">₹1,200</span>
+                                    </div>
+                                    <p class="text-sm text-gray-600 mt-1">Exceed 17 weekly sales for enhanced bonus rewards.</p>
+                                </div>
+                                <div class="p-3 bg-blue-50 rounded-lg">
+                                    <div class="flex justify-between items-center">
+                                        <span class="font-medium">Bonus L3 (≥19 sales)</span>
+                                        <span class="text-blue-600 font-bold">₹1,400</span>
+                                    </div>
+                                    <p class="text-sm text-gray-600 mt-1">Premium bonus for high-performing executives.</p>
+                                </div>
+                                <div class="p-3 bg-blue-50 rounded-lg">
+                                    <div class="flex justify-between items-center">
+                                        <span class="font-medium">Bonus L4 (≥20 sales)</span>
+                                        <span class="text-blue-600 font-bold">₹1,600</span>
+                                    </div>
+                                    <p class="text-sm text-gray-600 mt-1">Maximum bonus tier for exceptional performance.</p>
+                                </div>
+                            </div>
+                            
+                            <button onclick="selectIncentiveSystem('S1')" class="w-full btn-primary text-white py-3 rounded-lg font-medium">
+                                Select S1 System
+                            </button>
+                        </div>
+                        
+                        <!-- S2 System -->
+                        <div class="bg-white p-6 rounded-xl card-shadow">
+                            <div class="text-center mb-6">
+                                <i class="fas fa-crown text-4xl text-yellow-600 mb-4"></i>
+                                <h3 class="text-2xl font-bold text-gray-800">S2 System</h3>
+                                <p class="text-gray-600">20 Leads per Day Target</p>
+                            </div>
+                            
+                            <div class="space-y-4 mb-6" id="s2Details">
+                                <div class="p-3 bg-yellow-50 rounded-lg">
+                                    <div class="flex justify-between items-center">
+                                        <span class="font-medium">Bonus L1 (≥22 sales)</span>
+                                        <span class="text-yellow-600 font-bold">₹1,900</span>
+                                    </div>
+                                    <p class="text-sm text-gray-600 mt-1">Higher stakes, higher rewards - minimum 22 weekly sales.</p>
+                                </div>
+                                <div class="p-3 bg-yellow-50 rounded-lg">
+                                    <div class="flex justify-between items-center">
+                                        <span class="font-medium">Bonus L2 (≥24 sales)</span>
+                                        <span class="text-yellow-600 font-bold">₹2,200</span>
+                                    </div>
+                                    <p class="text-sm text-gray-600 mt-1">Advanced bonus for consistent high performance.</p>
+                                </div>
+                                <div class="p-3 bg-yellow-50 rounded-lg">
+                                    <div class="flex justify-between items-center">
+                                        <span class="font-medium">Bonus L3 (≥26 sales)</span>
+                                        <span class="text-yellow-600 font-bold">₹2,500</span>
+                                    </div>
+                                    <p class="text-sm text-gray-600 mt-1">Elite tier bonus for top performers.</p>
+                                </div>
+                                <div class="p-3 bg-yellow-50 rounded-lg">
+                                    <div class="flex justify-between items-center">
+                                        <span class="font-medium">Bonus L4 (≥28 sales)</span>
+                                        <span class="text-yellow-600 font-bold">₹3,000</span>
+                                    </div>
+                                    <p class="text-sm text-gray-600 mt-1">Ultimate bonus for exceptional sales achievements.</p>
+                                </div>
+                            </div>
+                            
+                            <button onclick="selectIncentiveSystem('S2')" class="w-full bg-yellow-600 hover:bg-yellow-700 text-white py-3 rounded-lg font-medium">
+                                Select S2 System
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Current Selection -->
+                    <div id="currentIncentiveSystem" class="hidden bg-white p-6 rounded-xl card-shadow mb-8">
+                        <h3 class="text-lg font-semibold mb-4">Current System</h3>
+                        <div id="currentSystemDetails"></div>
+                    </div>
+
+                    <!-- Bonus History -->
+                    <div id="bonusHistorySection" class="bg-white p-6 rounded-xl card-shadow">
+                        <h3 class="text-lg font-semibold mb-4">Bonus History</h3>
+                        <div class="table-responsive">
+                            <table class="w-full text-sm">
+                                <thead class="bg-gray-50">
+                                    <tr>
+                                        <th class="px-4 py-3 text-left">Week</th>
+                                        <th class="px-4 py-3 text-left">Sales Count</th>
+                                        <th class="px-4 py-3 text-left">Bonus Level</th>
+                                        <th class="px-4 py-3 text-left">Bonus Amount</th>
+                                        <th class="px-4 py-3 text-left">Status</th>
+                                        <th class="px-4 py-3 text-left">Date</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="bonusHistoryTable">
+                                    <tr>
+                                        <td colspan="6" class="px-4 py-8 text-center text-gray-500">No bonus history available</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Add Sales Section -->
+                <div id="executiveSalesSection" class="exec-section hidden p-4 lg:p-6 pt-16 lg:pt-6">
+                    <div class="mb-8">
+                        <h1 class="text-2xl lg:text-3xl font-bold text-gray-800 mb-2">Add Today's Sales</h1>
+                        <p class="text-gray-600">Record your sales for <span id="currentDate"></span></p>
+                    </div>
+                    
+                    <div class="bg-white p-6 rounded-xl card-shadow">
+                        <form id="addSalesForm" class="space-y-6">
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Customer Name *</label>
+                                    <input type="text" id="customerName" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" required>
+                                </div>
+                                
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Customer Age *</label>
+                                    <input type="number" id="customerAge" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" required>
+                                </div>
+                                
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Phone Number *</label>
+                                    <input type="tel" id="customerPhone" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" required>
+                                </div>
+                                
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Product Name *</label>
+                                    <input type="text" id="productName" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" required>
+                                </div>
+                                
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Quantity *</label>
+                                    <input type="number" id="productQuantity" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" min="1" required>
+                                </div>
+                                
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Product Price (₹) *</label>
+                                    <input type="number" id="productPrice" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" min="0" step="0.01" required>
+                                </div>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Customer Address *</label>
+                                <textarea id="customerAddress" rows="3" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" required></textarea>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Problem Description *</label>
+                                <textarea id="problemDescription" rows="3" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" placeholder="Describe the customer's problem or requirement" required></textarea>
+                            </div>
+                            
+                            <button type="submit" class="w-full btn-primary text-white py-3 rounded-lg font-medium">
+                                <i class="fas fa-plus mr-2"></i>Add Sales Record
+                            </button>
+                        </form>
+                    </div>
+                </div>
+                
+                <!-- Sales Records Section -->
+                <div id="executiveRecordsSection" class="exec-section hidden p-4 lg:p-6 pt-16 lg:pt-6">
+                    <div class="mb-8">
+                        <h1 class="text-2xl lg:text-3xl font-bold text-gray-800 mb-2">Sales Records</h1>
+                        <p class="text-gray-600">View and manage your sales history</p>
+                    </div>
+                    
+                    <!-- Filter Options -->
+                    <div class="bg-white p-6 rounded-xl card-shadow mb-8">
+                        <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                            <select id="recordPeriodFilter" class="px-4 py-2 border rounded-lg">
+                                <option value="daily">Daily Records</option>
+                                <option value="weekly">Weekly Records</option>
+                                <option value="monthly">Monthly Records</option>
+                                <option value="yearly">Yearly Records</option>
+                            </select>
+                            <input type="date" id="recordDateFilter" class="px-4 py-2 border rounded-lg">
+                            <button onclick="filterExecutiveRecords()" class="btn-primary text-white py-2 rounded-lg">
+                                <i class="fas fa-filter mr-2"></i>Filter
+                            </button>
+                            <button onclick="exportExecutiveRecords()" class="bg-green-600 hover:bg-green-700 text-white py-2 rounded-lg">
+                                <i class="fas fa-download mr-2"></i>Export Excel
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Records Table -->
+                    <div class="bg-white p-6 rounded-xl card-shadow">
+                        <div class="table-responsive">
+                            <table class="w-full text-sm">
+                                <thead class="bg-gray-50">
+                                    <tr>
+                                        <th class="px-2 lg:px-4 py-3 text-left">Date</th>
+                                        <th class="px-2 lg:px-4 py-3 text-left">Customer</th>
+                                        <th class="px-2 lg:px-4 py-3 text-left">Age</th>
+                                        <th class="px-2 lg:px-4 py-3 text-left">Phone</th>
+                                        <th class="px-2 lg:px-4 py-3 text-left hidden lg:table-cell">Address</th>
+                                        <th class="px-2 lg:px-4 py-3 text-left">Product</th>
+                                        <th class="px-2 lg:px-4 py-3 text-left">Quantity</th>
+                                        <th class="px-2 lg:px-4 py-3 text-left">Price</th>
+                                        <th class="px-2 lg:px-4 py-3 text-left hidden lg:table-cell">Problem</th>
+                                        <th class="px-2 lg:px-4 py-3 text-left">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="executiveRecordsTable">
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Executive Modal -->
+    <div id="editExecutiveModal" class="modal">
+        <div class="modal-content">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg font-semibold">Edit Executive</h3>
+                <button onclick="closeEditExecutiveModal()" class="text-gray-500 hover:text-gray-700">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <form id="editExecutiveForm" class="space-y-4">
+                <input type="hidden" id="editExecOriginalUsername">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Full Name</label>
+                    <input type="text" id="editExecName" class="w-full px-4 py-2 border rounded-lg" required>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Username</label>
+                    <input type="text" id="editExecUsername" class="w-full px-4 py-2 border rounded-lg" required>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">New Password (leave blank to keep current)</label>
+                    <input type="password" id="editExecPassword" class="w-full px-4 py-2 border rounded-lg">
+                </div>
+                <div class="flex gap-2">
+                    <button type="submit" class="flex-1 btn-primary text-white py-2 rounded-lg">
+                        <i class="fas fa-save mr-2"></i>Save Changes
+                    </button>
+                    <button type="button" onclick="closeEditExecutiveModal()" class="flex-1 bg-gray-500 hover:bg-gray-600 text-white py-2 rounded-lg">
+                        Cancel
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Edit Sales Record Modal -->
+    <div id="editSalesModal" class="modal">
+        <div class="modal-content">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg font-semibold">Edit Sales Record</h3>
+                <button onclick="closeEditSalesModal()" class="text-gray-500 hover:text-gray-700">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <form id="editSalesForm" class="space-y-4">
+                <input type="hidden" id="editSalesDateKey">
+                <input type="hidden" id="editSalesIndex">
+                <input type="hidden" id="editSalesExecutive">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Customer Name</label>
+                        <input type="text" id="editCustomerName" class="w-full px-4 py-2 border rounded-lg" required>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Customer Age</label>
+                        <input type="number" id="editCustomerAge" class="w-full px-4 py-2 border rounded-lg" required>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Phone Number</label>
+                        <input type="tel" id="editCustomerPhone" class="w-full px-4 py-2 border rounded-lg" required>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Product Name</label>
+                        <input type="text" id="editProductName" class="w-full px-4 py-2 border rounded-lg" required>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Quantity</label>
+                        <input type="number" id="editProductQuantity" class="w-full px-4 py-2 border rounded-lg" min="1" required>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Product Price (₹)</label>
+                        <input type="number" id="editProductPrice" class="w-full px-4 py-2 border rounded-lg" min="0" step="0.01" required>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Customer Address</label>
+                    <textarea id="editCustomerAddress" rows="2" class="w-full px-4 py-2 border rounded-lg" required></textarea>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Problem Description</label>
+                    <textarea id="editProblemDescription" rows="2" class="w-full px-4 py-2 border rounded-lg" required></textarea>
+                </div>
+                <div class="flex gap-2">
+                    <button type="submit" class="flex-1 btn-primary text-white py-2 rounded-lg">
+                        <i class="fas fa-save mr-2"></i>Save Changes
+                    </button>
+                    <button type="button" onclick="closeEditSalesModal()" class="flex-1 bg-gray-500 hover:bg-gray-600 text-white py-2 rounded-lg">
+                        Cancel
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // System Configuration
+        const STORAGE_KEYS = {
+            USERS: 'sales_system_users',
+            EXECUTIVES: 'sales_system_executives',
+            SALES_DATA: 'sales_system_sales_data',
+            CURRENT_USER: 'sales_system_current_user',
+            BONUS_HISTORY: 'sales_system_bonus_history'
+        };
+
+        const INCENTIVE_SYSTEMS = {
+            S1: {
+                name: 'S1 System',
+                leadsPerDay: 15,
+                bonusLevels: [
+                    { level: 'L1', sales: 15, bonus: 1000 },
+                    { level: 'L2', sales: 17, bonus: 1200 },
+                    { level: 'L3', sales: 19, bonus: 1400 },
+                    { level: 'L4', sales: 20, bonus: 1600 }
+                ]
+            },
+            S2: {
+                name: 'S2 System',
+                leadsPerDay: 20,
+                bonusLevels: [
+                    { level: 'L1', sales: 22, bonus: 1900 },
+                    { level: 'L2', sales: 24, bonus: 2200 },
+                    { level: 'L3', sales: 26, bonus: 2500 },
+                    { level: 'L4', sales: 28, bonus: 3000 }
+                ]
+            }
+        };
+
+        // Initialize System
+        class SalesDataSystem {
+            constructor() {
+                this.currentUser = null;
+                this.initializeDefaultUsers();
+                this.bindEvents();
+                this.updateCurrentDate();
+                this.setupMobileMenu();
+                this.startBonusAlertChecker();
+            }
+
+            initializeDefaultUsers() {
+                const users = this.getStorageData(STORAGE_KEYS.USERS) || {
+                    admin: { username: 'admin', password: 'admin123', type: 'admin', name: 'Administrator' },
+                    exec1: { username: 'exec1', password: 'exec123', type: 'executive', name: 'Sales Executive 1' }
+                };
+                
+                const executives = this.getStorageData(STORAGE_KEYS.EXECUTIVES) || {
+                    exec1: {
+                        username: 'exec1',
+                        name: 'Sales Executive 1',
+                        incentiveSystem: null,
+                        systemLockDate: null,
+                        totalSales: 0,
+                        createdDate: new Date().toISOString()
+                    }
+                };
+
+                this.setStorageData(STORAGE_KEYS.USERS, users);
+                this.setStorageData(STORAGE_KEYS.EXECUTIVES, executives);
+            }
+
+            setupMobileMenu() {
+                // Admin mobile menu
+                const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+                const closeMobileMenu = document.getElementById('closeMobileMenu');
+                const adminSidebar = document.getElementById('adminSidebar');
+                const mobileOverlay = document.getElementById('mobileOverlay');
+
+                // Executive mobile menu
+                const execMobileMenuBtn = document.getElementById('execMobileMenuBtn');
+                const closeExecMobileMenu = document.getElementById('closeExecMobileMenu');
+                const executiveSidebar = document.getElementById('executiveSidebar');
+
+                const toggleSidebar = (sidebar, overlay) => {
+                    sidebar.classList.toggle('open');
+                    overlay.classList.toggle('active');
+                };
+
+                const closeSidebar = (sidebar, overlay) => {
+                    sidebar.classList.remove('open');
+                    overlay.classList.remove('active');
+                };
+
+                if (mobileMenuBtn) {
+                    mobileMenuBtn.addEventListener('click', () => toggleSidebar(adminSidebar, mobileOverlay));
+                }
+                if (closeMobileMenu) {
+                    closeMobileMenu.addEventListener('click', () => closeSidebar(adminSidebar, mobileOverlay));
+                }
+                if (execMobileMenuBtn) {
+                    execMobileMenuBtn.addEventListener('click', () => toggleSidebar(executiveSidebar, mobileOverlay));
+                }
+                if (closeExecMobileMenu) {
+                    closeExecMobileMenu.addEventListener('click', () => closeSidebar(executiveSidebar, mobileOverlay));
+                }
+                if (mobileOverlay) {
+                    mobileOverlay.addEventListener('click', () => {
+                        closeSidebar(adminSidebar, mobileOverlay);
+                        closeSidebar(executiveSidebar, mobileOverlay);
+                    });
+                }
+            }
+
+            bindEvents() {
+                // Login form
+                document.getElementById('loginForm').addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    this.handleLogin();
+                });
+
+                // Add sales form
+                document.getElementById('addSalesForm').addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    this.handleAddSales();
+                });
+
+                // Admin add sales form
+                document.getElementById('adminAddSalesForm').addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    this.handleAdminAddSales();
+                });
+
+                // Add executive form
+                document.getElementById('addExecutiveForm').addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    this.handleAddExecutive();
+                });
+
+                // Edit executive form
+                document.getElementById('editExecutiveForm').addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    this.handleEditExecutive();
+                });
+
+                // Edit sales form
+                document.getElementById('editSalesForm').addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    this.handleEditSales();
+                });
+            }
+
+            updateCurrentDate() {
+                const today = new Date().toLocaleDateString();
+                const dateElement = document.getElementById('currentDate');
+                if (dateElement) {
+                    dateElement.textContent = today;
+                }
+
+                // Set default date for admin sales form
+                const adminSaleDate = document.getElementById('adminSaleDate');
+                if (adminSaleDate) {
+                    adminSaleDate.value = new Date().toISOString().split('T')[0];
+                }
+            }
+
+            getStorageData(key) {
+                try {
+                    return JSON.parse(localStorage.getItem(key));
+                } catch {
+                    return null;
+                }
+            }
+
+            setStorageData(key, data) {
+                localStorage.setItem(key, JSON.stringify(data));
+            }
+
+            handleLogin() {
+                const userType = document.getElementById('userType').value;
+                const username = document.getElementById('username').value;
+                const password = document.getElementById('password').value;
+
+                const users = this.getStorageData(STORAGE_KEYS.USERS) || {};
+                const user = users[username];
+
+                if (!user || user.password !== password || user.type !== userType) {
+                    this.showAlert('Invalid credentials', 'error');
+                    return;
+                }
+
+                this.currentUser = user;
+                this.setStorageData(STORAGE_KEYS.CURRENT_USER, user);
+
+                if (userType === 'admin') {
+                    this.showAdminDashboard();
+                } else {
+                    this.showExecutiveDashboard();
+                }
+            }
+
+            showAdminDashboard() {
+                document.getElementById('loginScreen').classList.add('hidden');
+                document.getElementById('adminDashboard').classList.remove('hidden');
+                document.getElementById('adminName').textContent = this.currentUser.name;
+                this.loadAdminData();
+                this.showAdminSection('dashboard');
+            }
+
+            showExecutiveDashboard() {
+                document.getElementById('loginScreen').classList.add('hidden');
+                document.getElementById('executiveDashboard').classList.remove('hidden');
+                document.getElementById('executiveName').textContent = this.currentUser.name;
+                this.loadExecutiveData();
+                this.showExecutiveSection('dashboard');
+            }
+
+            loadAdminData() {
+                this.updateAdminStats();
+                this.loadExecutivesTable();
+                this.loadRecentActivity();
+                this.loadRealtimeSalesData();
+                this.loadDataReport();
+                this.loadIncentiveStatus();
+                this.loadSalesManagement();
+                this.checkPerformanceAlerts();
+                this.checkBonusAlerts();
+                this.initializeAdminCharts();
+            }
+
+            loadExecutiveData() {
+                this.updateExecutiveStats();
+                this.loadExecutiveRecords();
+                this.updateIncentiveStatus();
+                this.loadBonusHistory();
+                this.checkExecutiveAlerts();
+                this.initializeExecutiveCharts();
+            }
+
+            updateAdminStats() {
+                const executives = this.getStorageData(STORAGE_KEYS.EXECUTIVES) || {};
+                const salesData = this.getStorageData(STORAGE_KEYS.SALES_DATA) || {};
+                
+                const totalExecutives = Object.keys(executives).length;
+                const today = new Date().toDateString();
+                let todaySales = 0;
+                let totalSalesCount = 0;
+                let totalRevenue = 0;
+
+                // Calculate sales and revenue
+                Object.values(salesData).forEach(execData => {
+                    Object.entries(execData).forEach(([date, sales]) => {
+                        sales.forEach(sale => {
+                            const quantity = parseInt(sale.productQuantity);
+                            const price = parseFloat(sale.productPrice);
+                            const saleRevenue = quantity * price;
+                            
+                            if (date === today) {
+                                todaySales += quantity;
+                            }
+                            totalSalesCount += quantity;
+                            totalRevenue += saleRevenue;
+                        });
+                    });
+                });
+
+                document.getElementById('totalExecutives').textContent = totalExecutives;
+                document.getElementById('todaySales').textContent = todaySales;
+                document.getElementById('totalSalesCount').textContent = totalSalesCount;
+                document.getElementById('totalRevenue').textContent = `₹${totalRevenue.toLocaleString()}`;
+            }
+
+            updateExecutiveStats() {
+                const username = this.currentUser.username;
+                const salesData = this.getStorageData(STORAGE_KEYS.SALES_DATA) || {};
+                const execSales = salesData[username] || {};
+                
+                const today = new Date().toDateString();
+                const todaySales = execSales[today] ? execSales[today].reduce((sum, sale) => sum + parseInt(sale.productQuantity), 0) : 0;
+                
+                // Calculate weekly sales
+                let weeklySales = 0;
+                const now = new Date();
+                Object.entries(execSales).forEach(([date, sales]) => {
+                    const saleDate = new Date(date);
+                    const daysDiff = (now - saleDate) / (1000 * 60 * 60 * 24);
+                    if (daysDiff <= 7) {
+                        weeklySales += sales.reduce((sum, sale) => sum + parseInt(sale.productQuantity), 0);
+                    }
+                });
+
+                const weeklyBonus = this.calculateWeeklyBonus(username);
+                const bonusLevel = this.getCurrentBonusLevel(username, weeklySales);
+
+                document.getElementById('execTodaySales').textContent = todaySales;
+                document.getElementById('execWeeklySales').textContent = weeklySales;
+                document.getElementById('execBonusLevel').textContent = bonusLevel || 'None';
+                document.getElementById('execWeeklyBonus').textContent = `₹${weeklyBonus.toLocaleString()}`;
+            }
+
+            calculateWeeklyBonus(username) {
+                const executives = this.getStorageData(STORAGE_KEYS.EXECUTIVES) || {};
+                const executive = executives[username];
+                
+                if (!executive || !executive.incentiveSystem) {
+                    return 0;
+                }
+
+                const salesData = this.getStorageData(STORAGE_KEYS.SALES_DATA) || {};
+                const execSales = salesData[username] || {};
+                
+                // Calculate weekly sales
+                let weeklySales = 0;
+                const now = new Date();
+                Object.entries(execSales).forEach(([date, sales]) => {
+                    const saleDate = new Date(date);
+                    const daysDiff = (now - saleDate) / (1000 * 60 * 60 * 24);
+                    if (daysDiff <= 7) {
+                        weeklySales += sales.reduce((sum, sale) => sum + parseInt(sale.productQuantity), 0);
+                    }
+                });
+
+                const system = INCENTIVE_SYSTEMS[executive.incentiveSystem];
+                let bonus = 0;
+                
+                // Find the highest bonus level achieved
+                for (let i = system.bonusLevels.length - 1; i >= 0; i--) {
+                    if (weeklySales >= system.bonusLevels[i].sales) {
+                        bonus = system.bonusLevels[i].bonus;
+                        break;
+                    }
+                }
+
+                return bonus;
+            }
+
+            getCurrentBonusLevel(username, weeklySales) {
+                const executives = this.getStorageData(STORAGE_KEYS.EXECUTIVES) || {};
+                const executive = executives[username];
+                
+                if (!executive || !executive.incentiveSystem) {
+                    return null;
+                }
+
+                const system = INCENTIVE_SYSTEMS[executive.incentiveSystem];
+                
+                for (let i = system.bonusLevels.length - 1; i >= 0; i--) {
+                    if (weeklySales >= system.bonusLevels[i].sales) {
+                        return system.bonusLevels[i].level;
+                    }
+                }
+
+                return null;
+            }
+
+            loadExecutivesTable() {
+                const executives = this.getStorageData(STORAGE_KEYS.EXECUTIVES) || {};
+                const salesData = this.getStorageData(STORAGE_KEYS.SALES_DATA) || {};
+                const tbody = document.getElementById('executivesTable');
+                
+                tbody.innerHTML = '';
+                
+                Object.entries(executives).forEach(([username, exec]) => {
+                    const execSales = salesData[username] || {};
+                    const totalSales = Object.values(execSales).reduce((sum, sales) => sum + sales.reduce((s, sale) => s + parseInt(sale.productQuantity), 0), 0);
+                    
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td class="px-2 lg:px-4 py-3">${exec.name}</td>
+                        <td class="px-2 lg:px-4 py-3">${exec.username}</td>
+                        <td class="px-2 lg:px-4 py-3">${totalSales}</td>
+                        <td class="px-2 lg:px-4 py-3 hidden lg:table-cell">${exec.incentiveSystem || 'Not Selected'}</td>
+                        <td class="px-2 lg:px-4 py-3">
+                            <button onclick="editExecutive('${username}')" class="text-blue-600 hover:text-blue-800 mr-3" title="Edit">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            <button onclick="deleteExecutive('${username}')" class="text-red-600 hover:text-red-800" title="Delete">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </td>
+                    `;
+                    tbody.appendChild(row);
+                });
+
+                // Update select options for admin forms
+                this.updateExecutiveSelectOptions();
+            }
+
+            updateExecutiveSelectOptions() {
+                const executives = this.getStorageData(STORAGE_KEYS.EXECUTIVES) || {};
+                const selectors = [
+                    'reportExecutive',
+                    'realtimeExecutiveFilter', 
+                    'dataReportExecutiveFilter',
+                    'salesMgmtExecutiveFilter',
+                    'adminSalesExecutive'
+                ];
+                
+                selectors.forEach(selectorId => {
+                    const select = document.getElementById(selectorId);
+                    if (select) {
+                        const currentValue = select.value;
+                        if (selectorId === 'adminSalesExecutive') {
+                            select.innerHTML = '<option value="">Select Executive</option>';
+                        } else {
+                            select.innerHTML = '<option value="all">All Executives</option>';
+                        }
+                        
+                        Object.entries(executives).forEach(([username, exec]) => {
+                            const option = document.createElement('option');
+                            option.value = username;
+                            option.textContent = exec.name;
+                            select.appendChild(option);
+                        });
+                        
+                        if (currentValue && currentValue !== '') {
+                            select.value = currentValue;
+                        }
+                    }
+                });
+            }
+
+            loadRecentActivity() {
+                const salesData = this.getStorageData(STORAGE_KEYS.SALES_DATA) || {};
+                const executives = this.getStorageData(STORAGE_KEYS.EXECUTIVES) || {};
+                const tbody = document.getElementById('recentActivityTable');
+                
+                let recentSales = [];
+                
+                Object.entries(salesData).forEach(([username, execSales]) => {
+                    Object.entries(execSales).forEach(([date, sales]) => {
+                        sales.forEach(sale => {
+                            recentSales.push({
+                                executive: executives[username]?.name || username,
+                                customer: sale.customerName,
+                                product: sale.productName,
+                                quantity: sale.productQuantity,
+                                age: sale.customerAge,
+                                phone: sale.customerPhone,
+                                address: sale.customerAddress,
+                                date: new Date(date).toLocaleDateString(),
+                                dateObj: new Date(date)
+                            });
+                        });
+                    });
+                });
+
+                // Sort by date (most recent first) and take last 10
+                recentSales.sort((a, b) => b.dateObj - a.dateObj);
+                recentSales = recentSales.slice(0, 10);
+
+                tbody.innerHTML = '';
+                
+                if (recentSales.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="8" class="px-4 py-8 text-center text-gray-500">No recent activity</td></tr>';
+                    return;
+                }
+
+                recentSales.forEach(sale => {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td class="px-2 lg:px-4 py-3">${sale.executive}</td>
+                        <td class="px-2 lg:px-4 py-3">${sale.customer}</td>
+                        <td class="px-2 lg:px-4 py-3">${sale.product}</td>
+                        <td class="px-2 lg:px-4 py-3">${sale.quantity}</td>
+                        <td class="px-2 lg:px-4 py-3">${sale.age}</td>
+                        <td class="px-2 lg:px-4 py-3 hidden lg:table-cell">${sale.phone}</td>
+                        <td class="px-2 lg:px-4 py-3 hidden lg:table-cell">${sale.address.substring(0, 30)}...</td>
+                        <td class="px-2 lg:px-4 py-3">${sale.date}</td>
+                    `;
+                    tbody.appendChild(row);
+                });
+            }
+
+            loadRealtimeSalesData() {
+                const salesData = this.getStorageData(STORAGE_KEYS.SALES_DATA) || {};
+                const executives = this.getStorageData(STORAGE_KEYS.EXECUTIVES) || {};
+                const tbody = document.getElementById('realtimeSalesTable');
+                
+                // Get filter values
+                const executiveFilter = document.getElementById('realtimeExecutiveFilter').value;
+                const periodFilter = document.getElementById('realtimePeriodFilter').value;
+                const dateFilter = document.getElementById('realtimeDateFilter').value;
+                
+                let allSales = [];
+                
+                Object.entries(salesData).forEach(([username, execSales]) => {
+                    // Apply executive filter
+                    if (executiveFilter !== 'all' && username !== executiveFilter) return;
+                    
+                    Object.entries(execSales).forEach(([date, sales]) => {
+                        const saleDate = new Date(date);
+                        const now = new Date();
+                        
+                        // Apply date filter if specified
+                        if (dateFilter) {
+                            const filterDate = new Date(dateFilter);
+                            if (saleDate.toDateString() !== filterDate.toDateString()) return;
+                        }
+                        // Apply period filter if no specific date
+                        else {
+                            const daysDiff = (now - saleDate) / (1000 * 60 * 60 * 24);
+                            
+                            switch(periodFilter) {
+                                case 'today':
+                                    if (saleDate.toDateString() !== now.toDateString()) return;
+                                    break;
+                                case 'week':
+                                    if (daysDiff > 7) return;
+                                    break;
+                                case 'month':
+                                    if (daysDiff > 30) return;
+                                    break;
+                                case 'all':
+                                    // No filter
+                                    break;
+                            }
+                        }
+                        
+                        sales.forEach(sale => {
+                            allSales.push({
+                                executive: executives[username]?.name || username,
+                                username: username,
+                                customer: sale.customerName,
+                                age: sale.customerAge,
+                                phone: sale.customerPhone,
+                                address: sale.customerAddress,
+                                product: sale.productName,
+                                quantity: sale.productQuantity,
+                                price: sale.productPrice,
+                                problem: sale.problemDescription,
+                                date: new Date(date).toLocaleDateString(),
+                                dateObj: new Date(date),
+                                dateKey: date
+                            });
+                        });
+                    });
+                });
+
+                // Sort by date (most recent first)
+                allSales.sort((a, b) => b.dateObj - a.dateObj);
+
+                tbody.innerHTML = '';
+                
+                if (allSales.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="10" class="px-4 py-8 text-center text-gray-500">No sales data available</td></tr>';
+                    return;
+                }
+
+                allSales.forEach(sale => {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td class="px-2 lg:px-4 py-3">${sale.executive}</td>
+                        <td class="px-2 lg:px-4 py-3">${sale.customer}</td>
+                        <td class="px-2 lg:px-4 py-3">${sale.age}</td>
+                        <td class="px-2 lg:px-4 py-3">${sale.phone}</td>
+                        <td class="px-2 lg:px-4 py-3 hidden lg:table-cell">${sale.address.substring(0, 30)}...</td>
+                        <td class="px-2 lg:px-4 py-3">${sale.product}</td>
+                        <td class="px-2 lg:px-4 py-3">${sale.quantity}</td>
+                        <td class="px-2 lg:px-4 py-3">₹${sale.price}</td>
+                        <td class="px-2 lg:px-4 py-3 hidden lg:table-cell">${(sale.problem || '').substring(0, 30)}...</td>
+                        <td class="px-2 lg:px-4 py-3">${sale.date}</td>
+                    `;
+                    tbody.appendChild(row);
+                });
+            }
+
+            loadDataReport() {
+                const salesData = this.getStorageData(STORAGE_KEYS.SALES_DATA) || {};
+                const executives = this.getStorageData(STORAGE_KEYS.EXECUTIVES) || {};
+                const tbody = document.getElementById('dataReportTable');
+                
+                // Get filter values
+                const executiveFilter = document.getElementById('dataReportExecutiveFilter').value;
+                const periodFilter = document.getElementById('dataReportPeriodFilter').value;
+                const dateFilter = document.getElementById('dataReportDateFilter').value;
+                
+                let reportData = [];
+                
+                Object.entries(salesData).forEach(([username, execSales]) => {
+                    // Apply executive filter
+                    if (executiveFilter !== 'all' && username !== executiveFilter) return;
+                    
+                    Object.entries(execSales).forEach(([date, sales]) => {
+                        const saleDate = new Date(date);
+                        const now = new Date();
+                        const yesterday = new Date(now);
+                        yesterday.setDate(yesterday.getDate() - 1);
+                        
+                        // Apply date filter if specified
+                        if (dateFilter) {
+                            const filterDate = new Date(dateFilter);
+                            if (saleDate.toDateString() !== filterDate.toDateString()) return;
+                        }
+                        // Apply period filter if no specific date
+                        else {
+                            switch(periodFilter) {
+                                case 'today':
+                                    if (saleDate.toDateString() !== now.toDateString()) return;
+                                    break;
+                                case 'yesterday':
+                                    if (saleDate.toDateString() !== yesterday.toDateString()) return;
+                                    break;
+                                case 'week':
+                                    const daysDiff = (now - saleDate) / (1000 * 60 * 60 * 24);
+                                    if (daysDiff > 7) return;
+                                    break;
+                                case 'all':
+                                    // No filter
+                                    break;
+                            }
+                        }
+                        
+                        sales.forEach(sale => {
+                            const quantity = parseInt(sale.productQuantity);
+                            const price = parseFloat(sale.productPrice);
+                            reportData.push({
+                                executive: executives[username]?.name || username,
+                                customer: sale.customerName,
+                                age: sale.customerAge,
+                                phone: sale.customerPhone,
+                                product: sale.productName,
+                                quantity: quantity,
+                                price: price,
+                                total: quantity * price,
+                                date: new Date(date).toLocaleDateString(),
+                                dateObj: new Date(date)
+                            });
+                        });
+                    });
+                });
+
+                // Sort by date (most recent first)
+                reportData.sort((a, b) => b.dateObj - a.dateObj);
+
+                tbody.innerHTML = '';
+                
+                if (reportData.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="9" class="px-4 py-8 text-center text-gray-500">No data available</td></tr>';
+                    return;
+                }
+
+                reportData.forEach(item => {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td class="px-2 lg:px-4 py-3">${item.executive}</td>
+                        <td class="px-2 lg:px-4 py-3">${item.customer}</td>
+                        <td class="px-2 lg:px-4 py-3">${item.age}</td>
+                        <td class="px-2 lg:px-4 py-3">${item.phone}</td>
+                        <td class="px-2 lg:px-4 py-3">${item.product}</td>
+                        <td class="px-2 lg:px-4 py-3">${item.quantity}</td>
+                        <td class="px-2 lg:px-4 py-3">₹${item.price}</td>
+                        <td class="px-2 lg:px-4 py-3">₹${item.total.toLocaleString()}</td>
+                        <td class="px-2 lg:px-4 py-3">${item.date}</td>
+                    `;
+                    tbody.appendChild(row);
+                });
+            }
+
+            loadIncentiveStatus() {
+                const executives = this.getStorageData(STORAGE_KEYS.EXECUTIVES) || {};
+                const salesData = this.getStorageData(STORAGE_KEYS.SALES_DATA) || {};
+                const bonusHistory = this.getStorageData(STORAGE_KEYS.BONUS_HISTORY) || {};
+                const tbody = document.getElementById('incentiveStatusTable');
+                const historyTbody = document.getElementById('bonusHistoryAdminTable');
+                
+                tbody.innerHTML = '';
+                historyTbody.innerHTML = '';
+                
+                Object.entries(executives).forEach(([username, exec]) => {
+                    const execSales = salesData[username] || {};
+                    
+                    // Calculate weekly sales
+                    let weeklySales = 0;
+                    const now = new Date();
+                    Object.entries(execSales).forEach(([date, sales]) => {
+                        const saleDate = new Date(date);
+                        const daysDiff = (now - saleDate) / (1000 * 60 * 60 * 24);
+                        if (daysDiff <= 7) {
+                            weeklySales += sales.reduce((sum, sale) => sum + parseInt(sale.productQuantity), 0);
+                        }
+                    });
+
+                    const bonusAmount = this.calculateWeeklyBonus(username);
+                    const bonusLevel = this.getCurrentBonusLevel(username, weeklySales);
+                    const execBonusHistory = bonusHistory[username] || [];
+                    const lastBonus = execBonusHistory.length > 0 ? execBonusHistory[execBonusHistory.length - 1] : null;
+                    
+                    // Check if bonus can be given (weekly sales achieved and not given yet this week)
+                    const canGiveBonus = bonusAmount > 0 && (!lastBonus || this.isNewWeek(lastBonus.weekStart));
+                    const bonusGiven = lastBonus && !this.isNewWeek(lastBonus.weekStart) && lastBonus.status === 'Given';
+                    
+                    // Check if 7 days passed since bonus was due
+                    const weekStart = this.getWeekStart();
+                    const daysSinceWeekStart = (now - weekStart) / (1000 * 60 * 60 * 24);
+                    const bonusOverdue = bonusAmount > 0 && daysSinceWeekStart > 7 && !bonusGiven;
+
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td class="px-2 lg:px-4 py-3">${exec.name}</td>
+                        <td class="px-2 lg:px-4 py-3">${exec.incentiveSystem || 'Not Selected'}</td>
+                        <td class="px-2 lg:px-4 py-3">${weeklySales}</td>
+                        <td class="px-2 lg:px-4 py-3">${bonusLevel || 'None'}</td>
+                        <td class="px-2 lg:px-4 py-3">₹${bonusAmount.toLocaleString()}</td>
+                        <td class="px-2 lg:px-4 py-3">${lastBonus ? new Date(lastBonus.date).toLocaleDateString() : 'Never'}</td>
+                        <td class="px-2 lg:px-4 py-3">
+                            ${canGiveBonus && !bonusGiven ? `
+                                <button onclick="giveBonus('${username}', ${bonusAmount}, '${bonusLevel}', ${weeklySales})" 
+                                        class="bg-green-600 hover:bg-green-700 text-white px-3 py-1 rounded text-sm">
+                                    <i class="fas fa-gift mr-1"></i>Give Bonus
+                                </button>
+                            ` : bonusGiven ? `
+                                <span class="text-green-600 text-sm">
+                                    <i class="fas fa-check mr-1"></i>Given
+                                </span>
+                            ` : bonusAmount > 0 ? `
+                                <span class="text-gray-500 text-sm">Pending Achievement</span>
+                            ` : `
+                                <span class="text-gray-400 text-sm">No Bonus Due</span>
+                            `}
+                        </td>
+                    `;
+                    tbody.appendChild(row);
+                });
+
+                // Load bonus history
+                Object.entries(bonusHistory).forEach(([username, history]) => {
+                    const exec = executives[username];
+                    if (!exec) return;
+                    
+                    history.forEach(bonus => {
+                        const historyRow = document.createElement('tr');
+                        historyRow.innerHTML = `
+                            <td class="px-2 lg:px-4 py-3">${exec.name}</td>
+                            <td class="px-2 lg:px-4 py-3">${bonus.weekPeriod}</td>
+                            <td class="px-2 lg:px-4 py-3">${bonus.salesCount}</td>
+                            <td class="px-2 lg:px-4 py-3">${bonus.bonusLevel}</td>
+                            <td class="px-2 lg:px-4 py-3">₹${bonus.bonusAmount.toLocaleString()}</td>
+                            <td class="px-2 lg:px-4 py-3">
+                                <span class="px-2 py-1 rounded text-xs ${bonus.status === 'Given' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'}">
+                                    ${bonus.status}
+                                </span>
+                            </td>
+                            <td class="px-2 lg:px-4 py-3">${new Date(bonus.date).toLocaleDateString()}</td>
+                        `;
+                        historyTbody.appendChild(historyRow);
+                    });
+                });
+
+                if (historyTbody.children.length === 0) {
+                    historyTbody.innerHTML = '<tr><td colspan="7" class="px-4 py-8 text-center text-gray-500">No bonus history available</td></tr>';
+                }
+            }
+
+            loadSalesManagement() {
+                const salesData = this.getStorageData(STORAGE_KEYS.SALES_DATA) || {};
+                const executives = this.getStorageData(STORAGE_KEYS.EXECUTIVES) || {};
+                const tbody = document.getElementById('salesManagementTable');
+                
+                // Get filter values
+                const executiveFilter = document.getElementById('salesMgmtExecutiveFilter').value;
+                const periodFilter = document.getElementById('salesMgmtPeriodFilter').value;
+                const dateFilter = document.getElementById('salesMgmtDateFilter').value;
+                
+                let allSales = [];
+                
+                Object.entries(salesData).forEach(([username, execSales]) => {
+                    // Apply executive filter
+                    if (executiveFilter !== 'all' && username !== executiveFilter) return;
+                    
+                    Object.entries(execSales).forEach(([date, sales]) => {
+                        const saleDate = new Date(date);
+                        const now = new Date();
+                        
+                        // Apply date filter if specified
+                        if (dateFilter) {
+                            const filterDate = new Date(dateFilter);
+                            if (saleDate.toDateString() !== filterDate.toDateString()) return;
+                        }
+                        // Apply period filter if no specific date
+                        else {
+                            const daysDiff = (now - saleDate) / (1000 * 60 * 60 * 24);
+                            
+                            switch(periodFilter) {
+                                case 'daily':
+                                    if (daysDiff > 1) return;
+                                    break;
+                                case 'weekly':
+                                    if (daysDiff > 7) return;
+                                    break;
+                                case 'monthly':
+                                    if (daysDiff > 30) return;
+                                    break;
+                                case 'yearly':
+                                    if (daysDiff > 365) return;
+                                    break;
+                                case 'all':
+                                    // No filter
+                                    break;
+                            }
+                        }
+                        
+                        sales.forEach((sale, index) => {
+                            const quantity = parseInt(sale.productQuantity);
+                            const price = parseFloat(sale.productPrice);
+                            allSales.push({
+                                executive: executives[username]?.name || username,
+                                username: username,
+                                customer: sale.customerName,
+                                product: sale.productName,
+                                quantity: quantity,
+                                price: price,
+                                total: quantity * price,
+                                date: new Date(date).toLocaleDateString(),
+                                dateObj: new Date(date),
+                                dateKey: date,
+                                index: index
+                            });
+                        });
+                    });
+                });
+
+                // Sort by date (most recent first)
+                allSales.sort((a, b) => b.dateObj - a.dateObj);
+
+                tbody.innerHTML = '';
+                
+                if (allSales.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="8" class="px-4 py-8 text-center text-gray-500">No sales data available</td></tr>';
+                    return;
+                }
+
+                allSales.forEach(sale => {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td class="px-2 lg:px-4 py-3">${sale.executive}</td>
+                        <td class="px-2 lg:px-4 py-3">${sale.date}</td>
+                        <td class="px-2 lg:px-4 py-3">${sale.customer}</td>
+                        <td class="px-2 lg:px-4 py-3">${sale.product}</td>
+                        <td class="px-2 lg:px-4 py-3">${sale.quantity}</td>
+                        <td class="px-2 lg:px-4 py-3">₹${sale.price}</td>
+                        <td class="px-2 lg:px-4 py-3">₹${sale.total.toLocaleString()}</td>
+                        <td class="px-2 lg:px-4 py-3">
+                            <button onclick="editSalesRecordAdmin('${sale.username}', '${sale.dateKey}', ${sale.index})" class="text-blue-600 hover:text-blue-800 mr-3" title="Edit">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            <button onclick="deleteSalesRecordAdmin('${sale.username}', '${sale.dateKey}', ${sale.index})" class="text-red-600 hover:text-red-800" title="Delete">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </td>
+                    `;
+                    tbody.appendChild(row);
+                });
+            }
+
+            checkPerformanceAlerts() {
+                const executives = this.getStorageData(STORAGE_KEYS.EXECUTIVES) || {};
+                const salesData = this.getStorageData(STORAGE_KEYS.SALES_DATA) || {};
+                const alertsContainer = document.getElementById('adminAlerts');
+                
+                alertsContainer.innerHTML = '';
+                
+                Object.entries(executives).forEach(([username, exec]) => {
+                    const execSales = salesData[username] || {};
+                    
+                    // Calculate weekly sales
+                    let weeklySales = 0;
+                    const now = new Date();
+                    Object.entries(execSales).forEach(([date, sales]) => {
+                        const saleDate = new Date(date);
+                        const daysDiff = (now - saleDate) / (1000 * 60 * 60 * 24);
+                        if (daysDiff <= 7) {
+                            weeklySales += sales.reduce((sum, sale) => sum + parseInt(sale.productQuantity), 0);
+                        }
+                    });
+
+                    if (weeklySales < 10) {
+                        const alert = document.createElement('div');
+                        alert.className = 'alert bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4';
+                        alert.innerHTML = `
+                            <strong>Performance Alert:</strong> ${exec.name} has only ${weeklySales} sales this week (minimum required: 10)
+                        `;
+                        alertsContainer.appendChild(alert);
+                    }
+                });
+            }
+
+            checkBonusAlerts() {
+                const executives = this.getStorageData(STORAGE_KEYS.EXECUTIVES) || {};
+                const salesData = this.getStorageData(STORAGE_KEYS.SALES_DATA) || {};
+                const bonusHistory = this.getStorageData(STORAGE_KEYS.BONUS_HISTORY) || {};
+                const alertsContainer = document.getElementById('bonusAlerts');
+                
+                alertsContainer.innerHTML = '';
+                
+                const now = new Date();
+                const weekStart = this.getWeekStart();
+                const daysSinceWeekStart = (now - weekStart) / (1000 * 60 * 60 * 24);
+
+                Object.entries(executives).forEach(([username, exec]) => {
+                    const execSales = salesData[username] || {};
+                    const execBonusHistory = bonusHistory[username] || [];
+                    const lastBonus = execBonusHistory.length > 0 ? execBonusHistory[execBonusHistory.length - 1] : null;
+                    
+                    // Calculate weekly sales
+                    let weeklySales = 0;
+                    Object.entries(execSales).forEach(([date, sales]) => {
+                        const saleDate = new Date(date);
+                        const daysDiff = (now - saleDate) / (1000 * 60 * 60 * 24);
+                        if (daysDiff <= 7) {
+                            weeklySales += sales.reduce((sum, sale) => sum + parseInt(sale.productQuantity), 0);
+                        }
+                    });
+
+                    const bonusAmount = this.calculateWeeklyBonus(username);
+                    const bonusGiven = lastBonus && !this.isNewWeek(lastBonus.weekStart) && lastBonus.status === 'Given';
+                    const bonusOverdue = bonusAmount > 0 && daysSinceWeekStart > 7 && !bonusGiven;
+
+                    if (bonusOverdue) {
+                        const alert = document.createElement('div');
+                        alert.className = 'alert bonus-alert bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4';
+                        alert.innerHTML = `
+                            <strong>Bonus Alert:</strong> ${exec.name}'s bonus of ₹${bonusAmount.toLocaleString()} is overdue! Please process within 7 days of achievement.
+                        `;
+                        alertsContainer.appendChild(alert);
+                    }
+                });
+            }
+
+            checkExecutiveAlerts() {
+                const username = this.currentUser.username;
+                const salesData = this.getStorageData(STORAGE_KEYS.SALES_DATA) || {};
+                const execSales = salesData[username] || {};
+                const alertsContainer = document.getElementById('executiveAlerts');
+                
+                alertsContainer.innerHTML = '';
+                
+                // Calculate weekly sales
+                let weeklySales = 0;
+                const now = new Date();
+                Object.entries(execSales).forEach(([date, sales]) => {
+                    const saleDate = new Date(date);
+                    const daysDiff = (now - saleDate) / (1000 * 60 * 60 * 24);
+                    if (daysDiff <= 7) {
+                        weeklySales += sales.reduce((sum, sale) => sum + parseInt(sale.productQuantity), 0);
+                    }
+                });
+
+                if (weeklySales < 10) {
+                    const alert = document.createElement('div');
+                    alert.className = 'alert bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4';
+                    alert.innerHTML = `
+                        <strong>Performance Alert:</strong> You have only ${weeklySales} sales this week. Minimum required: 10 sales.
+                    `;
+                    alertsContainer.appendChild(alert);
+                }
+            }
+
+            initializeAdminCharts() {
+                // Sales Performance Chart
+                const salesCtx = document.getElementById('salesChart').getContext('2d');
+                new Chart(salesCtx, {
+                    type: 'line',
+                    data: {
+                        labels: this.getLast7Days(),
+                        datasets: [{
+                            label: 'Daily Sales',
+                            data: this.getDailySalesData(),
+                            borderColor: 'rgb(59, 130, 246)',
+                            backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                            tension: 0.1
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false
+                    }
+                });
+
+                // Executive Performance Chart
+                const execCtx = document.getElementById('executiveChart').getContext('2d');
+                const execData = this.getExecutivePerformanceData();
+                new Chart(execCtx, {
+                    type: 'bar',
+                    data: {
+                        labels: execData.labels,
+                        datasets: [{
+                            label: 'Weekly Sales',
+                            data: execData.data,
+                            backgroundColor: 'rgba(16, 185, 129, 0.8)'
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false
+                    }
+                });
+            }
+
+            initializeExecutiveCharts() {
+                const ctx = document.getElementById('execProgressChart').getContext('2d');
+                new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: this.getLast7Days(),
+                        datasets: [{
+                            label: 'Daily Sales',
+                            data: this.getExecutiveDailySales(),
+                            borderColor: 'rgb(59, 130, 246)',
+                            backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                            tension: 0.1
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false
+                    }
+                });
+            }
+
+            getLast7Days() {
+                const days = [];
+                for (let i = 6; i >= 0; i--) {
+                    const date = new Date();
+                    date.setDate(date.getDate() - i);
+                    days.push(date.toLocaleDateString());
+                }
+                return days;
+            }
+
+            getDailySalesData() {
+                const salesData = this.getStorageData(STORAGE_KEYS.SALES_DATA) || {};
+                const days = this.getLast7Days();
+                
+                return days.map(day => {
+                    let totalSales = 0;
+                    Object.values(salesData).forEach(execSales => {
+                        const dayData = execSales[new Date(day).toDateString()];
+                        if (dayData) {
+                            totalSales += dayData.reduce((sum, sale) => sum + parseInt(sale.productQuantity), 0);
+                        }
+                    });
+                    return totalSales;
+                });
+            }
+
+            getExecutivePerformanceData() {
+                const executives = this.getStorageData(STORAGE_KEYS.EXECUTIVES) || {};
+                const salesData = this.getStorageData(STORAGE_KEYS.SALES_DATA) || {};
+                
+                const labels = [];
+                const data = [];
+                
+                Object.entries(executives).forEach(([username, exec]) => {
+                    labels.push(exec.name);
+                    
+                    const execSales = salesData[username] || {};
+                    let weeklySales = 0;
+                    const now = new Date();
+                    
+                    Object.entries(execSales).forEach(([date, sales]) => {
+                        const saleDate = new Date(date);
+                        const daysDiff = (now - saleDate) / (1000 * 60 * 60 * 24);
+                        if (daysDiff <= 7) {
+                            weeklySales += sales.reduce((sum, sale) => sum + parseInt(sale.productQuantity), 0);
+                        }
+                    });
+                    
+                    data.push(weeklySales);
+                });
+                
+                return { labels, data };
+            }
+
+            getExecutiveDailySales() {
+                const username = this.currentUser.username;
+                const salesData = this.getStorageData(STORAGE_KEYS.SALES_DATA) || {};
+                const execSales = salesData[username] || {};
+                const days = this.getLast7Days();
+                
+                return days.map(day => {
+                    const dayData = execSales[new Date(day).toDateString()];
+                    return dayData ? dayData.reduce((sum, sale) => sum + parseInt(sale.productQuantity), 0) : 0;
+                });
+            }
+
+            getWeekStart() {
+                const now = new Date();
+                const weekStart = new Date(now);
+                weekStart.setDate(now.getDate() - now.getDay()); // Start of week (Sunday)
+                weekStart.setHours(0, 0, 0, 0);
+                return weekStart;
+            }
+
+            isNewWeek(lastBonusWeekStart) {
+                if (!lastBonusWeekStart) return true;
+                const currentWeekStart = this.getWeekStart();
+                const lastWeekStart = new Date(lastBonusWeekStart
+);
+                return currentWeekStart.getTime() !== lastWeekStart.getTime();
+            }
+
+            startBonusAlertChecker() {
+                // Check for bonus alerts every hour
+                setInterval(() => {
+                    if (this.currentUser && this.currentUser.type === 'admin') {
+                        this.checkBonusAlerts();
+                    }
+                }, 3600000); // 1 hour in milliseconds
+            }
+
+            handleAddExecutive() {
+                const name = document.getElementById('execName').value;
+                const username = document.getElementById('execUsername').value;
+                const password = document.getElementById('execPassword').value;
+
+                const users = this.getStorageData(STORAGE_KEYS.USERS) || {};
+                const executives = this.getStorageData(STORAGE_KEYS.EXECUTIVES) || {};
+
+                if (users[username]) {
+                    this.showAlert('Username already exists', 'error');
+                    return;
+                }
+
+                // Add to users
+                users[username] = {
+                    username,
+                    password,
+                    type: 'executive',
+                    name
+                };
+
+                // Add to executives
+                executives[username] = {
+                    username,
+                    name,
+                    incentiveSystem: null,
+                    systemLockDate: null,
+                    totalSales: 0,
+                    createdDate: new Date().toISOString()
+                };
+
+                this.setStorageData(STORAGE_KEYS.USERS, users);
+                this.setStorageData(STORAGE_KEYS.EXECUTIVES, executives);
+
+                this.showAlert('Executive added successfully', 'success');
+                document.getElementById('addExecutiveForm').reset();
+                this.loadExecutivesTable();
+                this.updateAdminStats();
+                this.loadIncentiveStatus();
+            }
+
+            handleEditExecutive() {
+                const originalUsername = document.getElementById('editExecOriginalUsername').value;
+                const name = document.getElementById('editExecName').value;
+                const username = document.getElementById('editExecUsername').value;
+                const password = document.getElementById('editExecPassword').value;
+
+                const users = this.getStorageData(STORAGE_KEYS.USERS) || {};
+                const executives = this.getStorageData(STORAGE_KEYS.EXECUTIVES) || {};
+                const salesData = this.getStorageData(STORAGE_KEYS.SALES_DATA) || {};
+
+                // Check if new username already exists (and it's not the same as original)
+                if (username !== originalUsername && users[username]) {
+                    this.showAlert('Username already exists', 'error');
+                    return;
+                }
+
+                // Update user data
+                if (username !== originalUsername) {
+                    // Username changed, need to move data
+                    users[username] = { ...users[originalUsername], username, name };
+                    if (password) users[username].password = password;
+                    delete users[originalUsername];
+
+                    // Move executive data
+                    executives[username] = { ...executives[originalUsername], username, name };
+                    delete executives[originalUsername];
+
+                    // Move sales data
+                    if (salesData[originalUsername]) {
+                        salesData[username] = salesData[originalUsername];
+                        delete salesData[originalUsername];
+                    }
+                } else {
+                    // Just update existing data
+                    users[username].name = name;
+                    if (password) users[username].password = password;
+                    executives[username].name = name;
+                }
+
+                this.setStorageData(STORAGE_KEYS.USERS, users);
+                this.setStorageData(STORAGE_KEYS.EXECUTIVES, executives);
+                this.setStorageData(STORAGE_KEYS.SALES_DATA, salesData);
+
+                this.showAlert('Executive updated successfully', 'success');
+                this.closeEditExecutiveModal();
+                this.loadExecutivesTable();
+                this.updateAdminStats();
+                this.loadIncentiveStatus();
+            }
+
+            handleAddSales() {
+                const today = new Date().toDateString();
+                const username = this.currentUser.username;
+                
+                const saleData = {
+                    customerName: document.getElementById('customerName').value,
+                    customerAge: document.getElementById('customerAge').value,
+                    customerPhone: document.getElementById('customerPhone').value,
+                    customerAddress: document.getElementById('customerAddress').value,
+                    productName: document.getElementById('productName').value,
+                    productQuantity: parseInt(document.getElementById('productQuantity').value),
+                    productPrice: parseFloat(document.getElementById('productPrice').value),
+                    problemDescription: document.getElementById('problemDescription').value,
+                    timestamp: new Date().toISOString()
+                };
+
+                const salesData = this.getStorageData(STORAGE_KEYS.SALES_DATA) || {};
+                if (!salesData[username]) {
+                    salesData[username] = {};
+                }
+                if (!salesData[username][today]) {
+                    salesData[username][today] = [];
+                }
+
+                salesData[username][today].push(saleData);
+                this.setStorageData(STORAGE_KEYS.SALES_DATA, salesData);
+
+                this.showAlert('Sales record added successfully', 'success');
+                document.getElementById('addSalesForm').reset();
+                this.updateExecutiveStats();
+                this.loadExecutiveRecords();
+            }
+
+            handleAdminAddSales() {
+                const executive = document.getElementById('adminSalesExecutive').value;
+                const saleDate = new Date(document.getElementById('adminSaleDate').value).toDateString();
+                
+                if (!executive) {
+                    this.showAlert('Please select an executive', 'error');
+                    return;
+                }
+                
+                const saleData = {
+                    customerName: document.getElementById('adminCustomerName').value,
+                    customerAge: document.getElementById('adminCustomerAge').value,
+                    customerPhone: document.getElementById('adminCustomerPhone').value,
+                    customerAddress: document.getElementById('adminCustomerAddress').value,
+                    productName: document.getElementById('adminProductName').value,
+                    productQuantity: parseInt(document.getElementById('adminProductQuantity').value),
+                    productPrice: parseFloat(document.getElementById('adminProductPrice').value),
+                    problemDescription: document.getElementById('adminProblemDescription').value,
+                    timestamp: new Date().toISOString()
+                };
+
+                const salesData = this.getStorageData(STORAGE_KEYS.SALES_DATA) || {};
+                if (!salesData[executive]) {
+                    salesData[executive] = {};
+                }
+                if (!salesData[executive][saleDate]) {
+                    salesData[executive][saleDate] = [];
+                }
+
+                salesData[executive][saleDate].push(saleData);
+                this.setStorageData(STORAGE_KEYS.SALES_DATA, salesData);
+
+                this.showAlert('Sales record added successfully', 'success');
+                document.getElementById('adminAddSalesForm').reset();
+                this.updateAdminStats();
+                this.loadSalesManagement();
+                this.loadRealtimeSalesData();
+                this.loadDataReport();
+            }
+
+            handleEditSales() {
+                const username = document.getElementById('editSalesExecutive').value || this.currentUser.username;
+                const dateKey = document.getElementById('editSalesDateKey').value;
+                const index = parseInt(document.getElementById('editSalesIndex').value);
+                
+                const saleData = {
+                    customerName: document.getElementById('editCustomerName').value,
+                    customerAge: document.getElementById('editCustomerAge').value,
+                    customerPhone: document.getElementById('editCustomerPhone').value,
+                    customerAddress: document.getElementById('editCustomerAddress').value,
+                    productName: document.getElementById('editProductName').value,
+                    productQuantity: parseInt(document.getElementById('editProductQuantity').value),
+                    productPrice: parseFloat(document.getElementById('editProductPrice').value),
+                    problemDescription: document.getElementById('editProblemDescription').value,
+                    timestamp: new Date().toISOString()
+                };
+
+                const salesData = this.getStorageData(STORAGE_KEYS.SALES_DATA) || {};
+                
+                if (salesData[username] && salesData[username][dateKey] && salesData[username][dateKey][index] !== undefined) {
+                    salesData[username][dateKey][index] = saleData;
+                    this.setStorageData(STORAGE_KEYS.SALES_DATA, salesData);
+                    
+                    this.showAlert('Sales record updated successfully', 'success');
+                    this.closeEditSalesModal();
+                    
+                    if (this.currentUser.type === 'admin') {
+                        this.loadSalesManagement();
+                        this.loadRealtimeSalesData();
+                        this.loadDataReport();
+                        this.updateAdminStats();
+                    } else {
+                        this.loadExecutiveRecords();
+                        this.updateExecutiveStats();
+                    }
+                }
+            }
+
+            loadExecutiveRecords() {
+                const username = this.currentUser.username;
+                const salesData = this.getStorageData(STORAGE_KEYS.SALES_DATA) || {};
+                const execSales = salesData[username] || {};
+                const tbody = document.getElementById('executiveRecordsTable');
+                
+                // Get filter values
+                const periodFilter = document.getElementById('recordPeriodFilter').value;
+                const dateFilter = document.getElementById('recordDateFilter').value;
+                
+                tbody.innerHTML = '';
+                
+                let allRecords = [];
+                Object.entries(execSales).forEach(([date, sales]) => {
+                    const saleDate = new Date(date);
+                    const now = new Date();
+                    
+                    // Apply date filter if specified
+                    if (dateFilter) {
+                        const filterDate = new Date(dateFilter);
+                        if (saleDate.toDateString() !== filterDate.toDateString()) return;
+                    }
+                    // Apply period filter if no specific date
+                    else {
+                        const daysDiff = (now - saleDate) / (1000 * 60 * 60 * 24);
+                        
+                        switch(periodFilter) {
+                            case 'daily':
+                                if (daysDiff > 1) return;
+                                break;
+                            case 'weekly':
+                                if (daysDiff > 7) return;
+                                break;
+                            case 'monthly':
+                                if (daysDiff > 30) return;
+                                break;
+                            case 'yearly':
+                                if (daysDiff > 365) return;
+                                break;
+                        }
+                    }
+                    
+                    sales.forEach((sale, index) => {
+                        allRecords.push({
+                            ...sale,
+                            date: new Date(date).toLocaleDateString(),
+                            dateKey: date,
+                            index,
+                            dateObj: new Date(date)
+                        });
+                    });
+                });
+
+                // Sort by date (most recent first)
+                allRecords.sort((a, b) => b.dateObj - a.dateObj);
+
+                if (allRecords.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="10" class="px-4 py-8 text-center text-gray-500">No sales records found</td></tr>';
+                    return;
+                }
+
+                allRecords.forEach((record) => {
+                    const row = document.createElement('tr');
+                    const canEdit = record.dateKey === new Date().toDateString();
+                    
+                    row.innerHTML = `
+                        <td class="px-2 lg:px-4 py-3">${record.date}</td>
+                        <td class="px-2 lg:px-4 py-3">${record.customerName}</td>
+                        <td class="px-2 lg:px-4 py-3">${record.customerAge}</td>
+                        <td class="px-2 lg:px-4 py-3">${record.customerPhone}</td>
+                        <td class="px-2 lg:px-4 py-3 hidden lg:table-cell">${record.customerAddress.substring(0, 30)}...</td>
+                        <td class="px-2 lg:px-4 py-3">${record.productName}</td>
+                        <td class="px-2 lg:px-4 py-3">${record.productQuantity}</td>
+                        <td class="px-2 lg:px-4 py-3">₹${record.productPrice}</td>
+                        <td class="px-2 lg:px-4 py-3 hidden lg:table-cell">${(record.problemDescription || '').substring(0, 30)}...</td>
+                        <td class="px-2 lg:px-4 py-3">
+                            ${canEdit ? `
+                                <button onclick="editSalesRecord('${record.dateKey}', ${record.index})" class="text-blue-600 hover:text-blue-800 mr-3" title="Edit">
+                                    <i class="fas fa-edit"></i>
+                                </button>
+                                <button onclick="deleteSalesRecord('${record.dateKey}', ${record.index})" class="text-red-600 hover:text-red-800" title="Delete">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            ` : '<span class="text-gray-400">No actions</span>'}
+                        </td>
+                    `;
+                    tbody.appendChild(row);
+                });
+            }
+
+            updateIncentiveStatus() {
+                const username = this.currentUser.username;
+                const executives = this.getStorageData(STORAGE_KEYS.EXECUTIVES) || {};
+                const executive = executives[username];
+                
+                const statusDiv = document.getElementById('incentiveStatus');
+                const selectionDiv = document.getElementById('incentiveSelection');
+                const currentDiv = document.getElementById('currentIncentiveSystem');
+                
+                if (!executive || !executive.incentiveSystem) {
+                    statusDiv.innerHTML = `
+                        <div class="text-center py-8 text-gray-500">
+                            Please select an incentive program to start tracking your progress
+                        </div>
+                    `;
+                    selectionDiv.classList.remove('hidden');
+                    currentDiv.classList.add('hidden');
+                    return;
+                }
+
+                // Check if system is locked (7 days)
+                const lockDate = new Date(executive.systemLockDate);
+                const now = new Date();
+                const daysDiff = (now - lockDate) / (1000 * 60 * 60 * 24);
+                const isLocked = daysDiff < 7;
+
+                const system = INCENTIVE_SYSTEMS[executive.incentiveSystem];
+                const salesData = this.getStorageData(STORAGE_KEYS.SALES_DATA) || {};
+                const execSales = salesData[username] || {};
+                
+                // Calculate weekly sales
+                let weeklySales = 0;
+                Object.entries(execSales).forEach(([date, sales]) => {
+                    const saleDate = new Date(date);
+                    const salesDaysDiff = (now - saleDate) / (1000 * 60 * 60 * 24);
+                    if (salesDaysDiff <= 7) {
+                        weeklySales += sales.reduce((sum, sale) => sum + parseInt(sale.productQuantity), 0);
+                    }
+                });
+
+                const currentBonus = this.calculateWeeklyBonus(username);
+                const daysRemaining = Math.max(0, 7 - Math.floor(daysDiff));
+
+                statusDiv.innerHTML = `
+                    <div class="bg-blue-50 p-6 rounded-lg">
+                        <h4 class="text-lg font-semibold mb-4">Current System: ${system.name}</h4>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <div class="text-center">
+                                <p class="text-2xl font-bold text-blue-600">${weeklySales}</p>
+                                <p class="text-sm text-gray-600">Weekly Sales</p>
+                            </div>
+                            <div class="text-center">
+                                <p class="text-2xl font-bold text-green-600">₹${currentBonus}</p>
+                                <p class="text-sm text-gray-600">Current Bonus</p>
+                            </div>
+                            <div class="text-center">
+                                <p class="text-2xl font-bold text-orange-600">${daysRemaining}</p>
+                                <p class="text-sm text-gray-600">Days Until Unlock</p>
+                            </div>
+                        </div>
+                        
+                        <div class="mt-6">
+                            <h5 class="font-medium mb-3">Bonus Levels Progress:</h5>
+                            <div class="space-y-2">
+                                ${system.bonusLevels.map(level => {
+                                    const achieved = weeklySales >= level.sales;
+                                    return `
+                                        <div class="flex justify-between items-center p-2 rounded ${achieved ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-600'}">
+                                            <span>${level.level}: ${level.sales} sales</span>
+                                            <span class="font-bold">₹${level.bonus} ${achieved ? '✓' : ''}</span>
+                                        </div>
+                                    `;
+                                }).join('')}
+                            </div>
+                        </div>
+                    </div>
+                `;
+
+                if (isLocked) {
+                    selectionDiv.classList.add('hidden');
+                } else {
+                    selectionDiv.classList.remove('hidden');
+                }
+            }
+
+            loadBonusHistory() {
+                const username = this.currentUser.username;
+                const bonusHistory = this.getStorageData(STORAGE_KEYS.BONUS_HISTORY) || {};
+                const execHistory = bonusHistory[username] || [];
+                const tbody = document.getElementById('bonusHistoryTable');
+                
+                tbody.innerHTML = '';
+                
+                if (execHistory.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="6" class="px-4 py-8 text-center text-gray-500">No bonus history available</td></tr>';
+                    return;
+                }
+
+                execHistory.slice().reverse().forEach((record, index) => {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td class="px-4 py-3">${record.weekPeriod}</td>
+                        <td class="px-4 py-3">${record.salesCount}</td>
+                        <td class="px-4 py-3">${record.bonusLevel}</td>
+                        <td class="px-4 py-3">₹${record.bonusAmount.toLocaleString()}</td>
+                        <td class="px-4 py-3">
+                            <span class="px-2 py-1 rounded text-xs ${record.status === 'Given' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'}">
+                                ${record.status}
+                            </span>
+                        </td>
+                        <td class="px-4 py-3">${new Date(record.date).toLocaleDateString()}</td>
+                    `;
+                    tbody.appendChild(row);
+                });
+            }
+
+            selectIncentiveSystem(systemType) {
+                const username = this.currentUser.username;
+                const executives = this.getStorageData(STORAGE_KEYS.EXECUTIVES) || {};
+                
+                if (!executives[username]) {
+                    this.showAlert('Executive not found', 'error');
+                    return;
+                }
+
+                // Check if system is locked
+                if (executives[username].incentiveSystem && executives[username].systemLockDate) {
+                    const lockDate = new Date(executives[username].systemLockDate);
+                    const now = new Date();
+                    const daysDiff = (now - lockDate) / (1000 * 60 * 60 * 24);
+                    
+                    if (daysDiff < 7) {
+                        this.showAlert(`System is locked for ${Math.ceil(7 - daysDiff)} more days`, 'error');
+                        return;
+                    }
+                }
+
+                executives[username].incentiveSystem = systemType;
+                executives[username].systemLockDate = new Date().toISOString();
+                
+                this.setStorageData(STORAGE_KEYS.EXECUTIVES, executives);
+                this.showAlert(`${systemType} system selected successfully`, 'success');
+                this.updateIncentiveStatus();
+            }
+
+            giveBonus(username, bonusAmount, bonusLevel, salesCount) {
+                const bonusHistory = this.getStorageData(STORAGE_KEYS.BONUS_HISTORY) || {};
+                const executives = this.getStorageData(STORAGE_KEYS.EXECUTIVES) || {};
+                
+                if (!bonusHistory[username]) {
+                    bonusHistory[username] = [];
+                }
+
+                const weekStart = this.getWeekStart();
+                const weekEnd = new Date(weekStart);
+                weekEnd.setDate(weekStart.getDate() + 6);
+                
+                const bonusRecord = {
+                    weekPeriod: `${weekStart.toLocaleDateString()} - ${weekEnd.toLocaleDateString()}`,
+                    weekStart: weekStart.toISOString(),
+                    salesCount: salesCount,
+                    bonusLevel: bonusLevel,
+                    bonusAmount: bonusAmount,
+                    status: 'Given',
+                    date: new Date().toISOString()
+                };
+
+                bonusHistory[username].push(bonusRecord);
+                this.setStorageData(STORAGE_KEYS.BONUS_HISTORY, bonusHistory);
+                
+                this.showAlert(`Bonus of ₹${bonusAmount.toLocaleString()} given to ${executives[username]?.name}`, 'success');
+                this.loadIncentiveStatus();
+                this.checkBonusAlerts();
+            }
+
+            closeEditExecutiveModal() {
+                document.getElementById('editExecutiveModal').classList.remove('active');
+            }
+
+            closeEditSalesModal() {
+                document.getElementById('editSalesModal').classList.remove('active');
+            }
+
+            showAlert(message, type = 'info') {
+                const alertClass = {
+                    success: 'bg-green-100 border-green-400 text-green-700',
+                    error: 'bg-red-100 border-red-400 text-red-700',
+                    warning: 'bg-yellow-100 border-yellow-400 text-yellow-700',
+                    info: 'bg-blue-100 border-blue-400 text-blue-700'
+                };
+
+                const alert = document.createElement('div');
+                alert.className = `alert ${alertClass[type]} border px-4 py-3 rounded mb-4`;
+                alert.textContent = message;
+
+                // Find the appropriate alerts container
+                const loginVisible = !document.getElementById('loginScreen').classList.contains('hidden');
+                const adminVisible = !document.getElementById('adminDashboard').classList.contains('hidden');
+                
+                let container;
+                if (loginVisible) {
+                    // Show at top of login form
+                    container = document.querySelector('#loginScreen .bg-white');
+                    container.insertBefore(alert, container.firstChild);
+                } else if (adminVisible) {
+                    container = document.getElementById('adminAlerts');
+                    if (container) container.appendChild(alert);
+                } else {
+                    container = document.getElementById('executiveAlerts');
+                    if (container) container.appendChild(alert);
+                }
+
+                setTimeout(() => {
+                    alert.remove();
+                }, 5000);
+            }
+
+            logout() {
+                this.currentUser = null;
+                localStorage.removeItem(STORAGE_KEYS.CURRENT_USER);
+                
+                // Hide all dashboards
+                document.getElementById('adminDashboard').classList.add('hidden');
+                document.getElementById('executiveDashboard').classList.add('hidden');
+                document.getElementById('loginScreen').classList.remove('hidden');
+                
+                // Reset form
+                document.getElementById('loginForm').reset();
+                
+                // Close mobile menu
+                document.getElementById('adminSidebar').classList.remove('open');
+                document.getElementById('executiveSidebar').classList.remove('open');
+                document.getElementById('mobileOverlay').classList.remove('active');
+            }
+        }
+
+        // Global functions for UI interactions
+        function showAdminSection(section) {
+            // Hide all admin sections
+            document.querySelectorAll('.admin-section').forEach(el => el.classList.add('hidden'));
+            
+            // Show selected section
+            document.getElementById(`admin${section.charAt(0).toUpperCase() + section.slice(1)}Section`).classList.remove('hidden');
+            
+            // Update navigation
+            document.querySelectorAll('.admin-nav-btn').forEach(btn => btn.classList.remove('bg-gray-700'));
+            event.target.classList.add('bg-gray-700');
+            
+            // Close mobile menu
+            document.getElementById('adminSidebar').classList.remove('open');
+            document.getElementById('mobileOverlay').classList.remove('active');
+
+            // Load section-specific data
+            switch(section) {
+                case 'realtime':
+                    salesSystem.loadRealtimeSalesData();
+                    break;
+                case 'dataReport':
+                    salesSystem.loadDataReport();
+                    break;
+                case 'incentives':
+                    salesSystem.loadIncentiveStatus();
+                    break;
+                case 'salesManagement':
+                    salesSystem.loadSalesManagement();
+                    break;
+                case 'dashboard':
+                    salesSystem.updateAdminStats();
+                    salesSystem.loadRecentActivity();
+                    break;
+            }
+        }
+
+        function showExecutiveSection(section) {
+            // Hide all executive sections
+            document.querySelectorAll('.exec-section').forEach(el => el.classList.add('hidden'));
+            
+            // Show selected section
+            document.getElementById(`executive${section.charAt(0).toUpperCase() + section.slice(1)}Section`).classList.remove('hidden');
+            
+            // Update navigation
+            document.querySelectorAll('.exec-nav-btn').forEach(btn => btn.classList.remove('bg-gray-700'));
+            event.target.classList.add('bg-gray-700');
+            
+            // Close mobile menu
+            document.getElementById('executiveSidebar').classList.remove('open');
+            document.getElementById('mobileOverlay').classList.remove('active');
+
+            // Load section-specific data
+            switch(section) {
+                case 'records':
+                    salesSystem.loadExecutiveRecords();
+                    break;
+                case 'incentive':
+                    salesSystem.updateIncentiveStatus();
+                    salesSystem.loadBonusHistory();
+                    break;
+                case 'dashboard':
+                    salesSystem.updateExecutiveStats();
+                    break;
+            }
+        }
+
+        function editExecutive(username) {
+            const executives = JSON.parse(localStorage.getItem(STORAGE_KEYS.EXECUTIVES)) || {};
+            const executive = executives[username];
+            
+            if (!executive) {
+                salesSystem.showAlert('Executive not found', 'error');
+                return;
+            }
+            
+            document.getElementById('editExecOriginalUsername').value = username;
+            document.getElementById('editExecName').value = executive.name;
+            document.getElementById('editExecUsername').value = username;
+            document.getElementById('editExecPassword').value = '';
+            
+            document.getElementById('editExecutiveModal').classList.add('active');
+        }
+
+        function deleteExecutive(username) {
+            if (confirm('Are you sure you want to delete this executive? This will also delete all their sales data.')) {
+                const users = JSON.parse(localStorage.getItem(STORAGE_KEYS.USERS)) || {};
+                const executives = JSON.parse(localStorage.getItem(STORAGE_KEYS.EXECUTIVES)) || {};
+                const salesData = JSON.parse(localStorage.getItem(STORAGE_KEYS.SALES_DATA)) || {};
+                const bonusHistory = JSON.parse(localStorage.getItem(STORAGE_KEYS.BONUS_HISTORY)) || {};
+                
+                delete users[username];
+                delete executives[username];
+                delete salesData[username];
+                delete bonusHistory[username];
+                
+                localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
+                localStorage.setItem(STORAGE_KEYS.EXECUTIVES, JSON.stringify(executives));
+                localStorage.setItem(STORAGE_KEYS.SALES_DATA, JSON.stringify(salesData));
+                localStorage.setItem(STORAGE_KEYS.BONUS_HISTORY, JSON.stringify(bonusHistory));
+                
+                salesSystem.loadExecutivesTable();
+                salesSystem.updateAdminStats();
+                salesSystem.loadIncentiveStatus();
+                salesSystem.showAlert('Executive deleted successfully', 'success');
+            }
+        }
+
+        function editSalesRecord(dateKey, index) {
+            const username = salesSystem.currentUser.username;
+            const salesData = JSON.parse(localStorage.getItem(STORAGE_KEYS.SALES_DATA)) || {};
+            const record = salesData[username][dateKey][index];
+            
+            if (!record) {
+                salesSystem.showAlert('Sales record not found', 'error');
+                return;
+            }
+            
+            document.getElementById('editSalesDateKey').value = dateKey;
+            document.getElementById('editSalesIndex').value = index;
+            document.getElementById('editSalesExecutive').value = '';
+            document.getElementById('editCustomerName').value = record.customerName;
+            document.getElementById('editCustomerAge').value = record.customerAge;
+            document.getElementById('editCustomerPhone').value = record.customerPhone;
+            document.getElementById('editCustomerAddress').value = record.customerAddress;
+            document.getElementById('editProductName').value = record.productName;
+            document.getElementById('editProductQuantity').value = record.productQuantity;
+            document.getElementById('editProductPrice').value = record.productPrice;
+            document.getElementById('editProblemDescription').value = record.problemDescription || '';
+            
+            document.getElementById('editSalesModal').classList.add('active');
+        }
+
+        function editSalesRecordAdmin(username, dateKey, index) {
+            const salesData = JSON.parse(localStorage.getItem(STORAGE_KEYS.SALES_DATA)) || {};
+            const record = salesData[username][dateKey][index];
+            
+            if (!record) {
+                salesSystem.showAlert('Sales record not found', 'error');
+                return;
+            }
+            
+            document.getElementById('editSalesDateKey').value = dateKey;
+            document.getElementById('editSalesIndex').value = index;
+            document.getElementById('editSalesExecutive').value = username;
+            document.getElementById('editCustomerName').value = record.customerName;
+            document.getElementById('editCustomerAge').value = record.customerAge;
+            document.getElementById('editCustomerPhone').value = record.customerPhone;
+            document.getElementById('editCustomerAddress').value = record.customerAddress;
+            document.getElementById('editProductName').value = record.productName;
+            document.getElementById('editProductQuantity').value = record.productQuantity;
+            document.getElementById('editProductPrice').value = record.productPrice;
+            document.getElementById('editProblemDescription').value = record.problemDescription || '';
+            
+            document.getElementById('editSalesModal').classList.add('active');
+        }
+
+        function deleteSalesRecord(dateKey, index) {
+            if (confirm('Are you sure you want to delete this sales record?')) {
+                const username = salesSystem.currentUser.username;
+                const salesData = JSON.parse(localStorage.getItem(STORAGE_KEYS.SALES_DATA)) || {};
+                
+                if (salesData[username] && salesData[username][dateKey]) {
+                    salesData[username][dateKey].splice(index, 1);
+                    
+                    // Remove date key if no records left
+                    if (salesData[username][dateKey].length === 0) {
+                        delete salesData[username][dateKey];
+                    }
+                    
+                    localStorage.setItem(STORAGE_KEYS.SALES_DATA, JSON.stringify(salesData));
+                    salesSystem.loadExecutiveRecords();
+                    salesSystem.updateExecutiveStats();
+                    salesSystem.showAlert('Sales record deleted successfully', 'success');
+                }
+            }
+        }
+
+        function deleteSalesRecordAdmin(username, dateKey, index) {
+            if (confirm('Are you sure you want to delete this sales record?')) {
+                const salesData = JSON.parse(localStorage.getItem(STORAGE_KEYS.SALES_DATA)) || {};
+                
+                if (salesData[username] && salesData[username][dateKey]) {
+                    salesData[username][dateKey].splice(index, 1);
+                    
+                    // Remove date key if no records left
+                    if (salesData[username][dateKey].length === 0) {
+                        delete salesData[username][dateKey];
+                    }
+                    
+                    localStorage.setItem(STORAGE_KEYS.SALES_DATA, JSON.stringify(salesData));
+                    salesSystem.loadSalesManagement();
+                    salesSystem.loadRealtimeSalesData();
+                    salesSystem.loadDataReport();
+                    salesSystem.updateAdminStats();
+                    salesSystem.showAlert('Sales record deleted successfully', 'success');
+                }
+            }
+        }
+
+        function closeEditExecutiveModal() {
+            salesSystem.closeEditExecutiveModal();
+        }
+
+        function closeEditSalesModal() {
+            salesSystem.closeEditSalesModal();
+        }
+
+        function generateReport() {
+            const executive = document.getElementById('reportExecutive').value;
+            const period = document.getElementById('reportPeriod').value;
+            const startDate = document.getElementById('reportStartDate').value;
+            
+            const salesData = JSON.parse(localStorage.getItem(STORAGE_KEYS.SALES_DATA)) || {};
+            const executives = JSON.parse(localStorage.getItem(STORAGE_KEYS.EXECUTIVES)) || {};
+            
+            let reportData = [];
+            
+            Object.entries(salesData).forEach(([username, execSales]) => {
+                if (executive !== 'all' && username !== executive) return;
+                
+                Object.entries(execSales).forEach(([date, sales]) => {
+                    const saleDate = new Date(date);
+                    
+                    // Filter by date if provided
+                    if (startDate) {
+                        const filterDate = new Date(startDate);
+                        if (saleDate < filterDate) return;
+                    }
+                    
+                    sales.forEach(sale => {
+                        const quantity = parseInt(sale.productQuantity);
+                        const price = parseFloat(sale.productPrice);
+                        reportData.push({
+                            executive: executives[username]?.name || username,
+                            date: new Date(date).toLocaleDateString(),
+                            customer: sale.customerName,
+                            product: sale.productName,
+                            quantity: quantity,
+                            price: price,
+                            total: quantity * price
+                        });
+                    });
+                });
+            });
+            
+            const totalSales = reportData.reduce((sum, item) => sum + item.quantity, 0);
+            const totalRevenue = reportData.reduce((sum, item) => sum + item.total, 0);
+            
+            const resultsDiv = document.getElementById('reportResults');
+            resultsDiv.innerHTML = `
+                <h3 class="text-lg font-semibold mb-4">Report Results</h3>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                    <div class="bg-blue-50 p-4 rounded-lg text-center">
+                        <h4 class="font-semibold text-blue-800">Total Records</h4>
+                        <p class="text-2xl font-bold text-blue-600">${reportData.length}</p>
+                    </div>
+                    <div class="bg-green-50 p-4 rounded-lg text-center">
+                        <h4 class="font-semibold text-green-800">Total Sales</h4>
+                        <p class="text-2xl font-bold text-green-600">${totalSales}</p>
+                    </div>
+                    <div class="bg-purple-50 p-4 rounded-lg text-center">
+                        <h4 class="font-semibold text-purple-800">Total Revenue</h4>
+                        <p class="text-2xl font-bold text-purple-600">₹${totalRevenue.toLocaleString()}</p>
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table class="w-full text-sm">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th class="px-4 py-3 text-left">Executive</th>
+                                <th class="px-4 py-3 text-left">Date</th>
+                                <th class="px-4 py-3 text-left">Customer</th>
+                                <th class="px-4 py-3 text-left">Product</th>
+                                <th class="px-4 py-3 text-left">Quantity</th>
+                                <th class="px-4 py-3 text-left">Price</th>
+                                <th class="px-4 py-3 text-left">Total</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${reportData.slice(0, 50).map(item => `
+                                <tr>
+                                    <td class="px-4 py-3">${item.executive}</td>
+                                    <td class="px-4 py-3">${item.date}</td>
+                                    <td class="px-4 py-3">${item.customer}</td>
+                                    <td class="px-4 py-3">${item.product}</td>
+                                    <td class="px-4 py-3">${item.quantity}</td>
+                                    <td class="px-4 py-3">₹${item.price}</td>
+                                    <td class="px-4 py-3">₹${item.total.toLocaleString()}</td>
+                                </tr>
+                            `).join('')}
+                            ${reportData.length > 50 ? `<tr><td colspan="7" class="px-4 py-3 text-center text-gray-500">... and ${reportData.length - 50} more records</td></tr>` : ''}
+                        </tbody>
+                    </table>
+                </div>
+            `;
+        }
+
+        function exportDetailedReport() {
+            generateReport(); // Generate first to get data
+            
+            const executive = document.getElementById('reportExecutive').value;
+            const period = document.getElementById('reportPeriod').value;
+            const startDate = document.getElementById('reportStartDate').value;
+            
+            const salesData = JSON.parse(localStorage.getItem(STORAGE_KEYS.SALES_DATA)) || {};
+            const executives = JSON.parse(localStorage.getItem(STORAGE_KEYS.EXECUTIVES)) || {};
+            
+            let reportData = [];
+            
+            Object.entries(salesData).forEach(([username, execSales]) => {
+                if (executive !== 'all' && username !== executive) return;
+                
+                Object.entries(execSales).forEach(([date, sales]) => {
+                    if (startDate) {
+                        const filterDate = new Date(startDate);
+                        const saleDate = new Date(date);
+                        if (saleDate < filterDate) return;
+                    }
+                    
+                    sales.forEach(sale => {
+                        reportData.push({
+                            Executive: executives[username]?.name || username,
+                            Date: new Date(date).toLocaleDateString(),
+                            Customer: sale.customerName,
+                            Age: sale.customerAge,
+                            Phone: sale.customerPhone,
+                            Address: sale.customerAddress,
+                            Product: sale.productName,
+                            Quantity: sale.productQuantity,
+                            Price: sale.productPrice,
+                            Total: sale.productQuantity * sale.productPrice,
+                            Problem: sale.problemDescription || ''
+                        });
+                    });
+                });
+            });
+            
+            // Export to Excel
+            const ws = XLSX.utils.json_to_sheet(reportData);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'Sales Report');
+            XLSX.writeFile(wb, `sales_report_${new Date().toISOString().split('T')[0]}.xlsx`);
+        }
+
+        function filterRealtimeData() {
+            salesSystem.loadRealtimeSalesData();
+        }
+
+        function filterDataReport() {
+            salesSystem.loadDataReport();
+        }
+
+        function filterSalesManagement() {
+            salesSystem.loadSalesManagement();
+        }
+
+        function exportRealtimeData() {
+            const salesData = JSON.parse(localStorage.getItem(STORAGE_KEYS.SALES_DATA)) || {};
+            const executives = JSON.parse(localStorage.getItem(STORAGE_KEYS.EXECUTIVES)) || {};
+            
+            let exportData = [];
+            
+            Object.entries(salesData).forEach(([username, execSales]) => {
+                Object.entries(execSales).forEach(([date, sales]) => {
+                    sales.forEach(sale => {
+                        exportData.push({
+                            Executive: executives[username]?.name || username,
+                            Customer: sale.customerName,
+                            Age: sale.customerAge,
+                            Phone: sale.customerPhone,
+                            Address: sale.customerAddress,
+                            Product: sale.productName,
+                            Quantity: sale.productQuantity,
+                            Price: sale.productPrice,
+                            Total: sale.productQuantity * sale.productPrice,
+                            Problem: sale.problemDescription || '',
+                            Date: new Date(date).toLocaleDateString()
+                        });
+                    });
+                });
+            });
+            
+            const ws = XLSX.utils.json_to_sheet(exportData);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'Real-time Sales Data');
+            XLSX.writeFile(wb, `realtime_sales_data_${new Date().toISOString().split('T')[0]}.xlsx`);
+        }
+
+        function exportDataReport() {
+            const salesData = JSON.parse(localStorage.getItem(STORAGE_KEYS.SALES_DATA)) || {};
+            const executives = JSON.parse(localStorage.getItem(STORAGE_KEYS.EXECUTIVES)) || {};
+            
+            let exportData = [];
+            
+            Object.entries(salesData).forEach(([username, execSales]) => {
+                Object.entries(execSales).forEach(([date, sales]) => {
+                    sales.forEach(sale => {
+                        exportData.push({
+                            Executive: executives[username]?.name || username,
+                            Customer: sale.customerName,
+                            Age: sale.customerAge,
+                            Phone: sale.customerPhone,
+                            Product: sale.productName,
+                            Quantity: sale.productQuantity,
+                            Price: sale.productPrice,
+                            Total: sale.productQuantity * sale.productPrice,
+                            Date: new Date(date).toLocaleDateString()
+                        });
+                    });
+                });
+            });
+            
+            const ws = XLSX.utils.json_to_sheet(exportData);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'Sales Data Report');
+            XLSX.writeFile(wb, `sales_data_report_${new Date().toISOString().split('T')[0]}.xlsx`);
+        }
+
+
+
+        
+
+
+
+        function filterExecutiveRecords() {
+            salesSystem.loadExecutiveRecords();
+        }
+
+        function exportExecutiveRecords() {
+            const username = salesSystem.currentUser.username;
+            const salesData = JSON.parse(localStorage.getItem(STORAGE_KEYS.SALES_DATA)) || {};
+            const execSales = salesData[username] || {};
+            
+            let exportData = [];
+            
+            Object.entries(execSales).forEach(([date, sales]) => {
+                sales.forEach(sale => {
+                    exportData.push({
+                        Date: new Date(date).toLocaleDateString(),
+                        Customer: sale.customerName,
+                        Age: sale.customerAge,
+                        Phone: sale.customerPhone,
+                        Address: sale.customerAddress,
+                        Product: sale.productName,
+                        Quantity: sale.productQuantity,
+                        Price: sale.productPrice,
+                        Total: sale.productQuantity * sale.productPrice,
+                        Problem: sale.problemDescription || ''
+                    });
+                });
+            });
+            
+            const ws = XLSX.utils.json_to_sheet(exportData);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'My Sales Records');
+            XLSX.writeFile(wb, `my_sales_records_${new Date().toISOString().split('T')[0]}.xlsx`);
+        }
+
+        function selectIncentiveSystem(systemType) {
+            salesSystem.selectIncentiveSystem(systemType);
+        }
+
+        function giveBonus(username, bonusAmount, bonusLevel, salesCount) {
+            salesSystem.giveBonus(username, bonusAmount, bonusLevel, salesCount);
+        }
+
+        function logout() {
+            salesSystem.logout();
+        }
+
+        // Initialize the system
+        const salesSystem = new SalesDataSystem();
+
+        // Check if user is already logged in
+        const currentUser = salesSystem.getStorageData(STORAGE_KEYS.CURRENT_USER);
+        if (currentUser) {
+            salesSystem.currentUser = currentUser;
+            if (currentUser.type === 'admin') {
+                salesSystem.showAdminDashboard();
+            } else {
+                salesSystem.showExecutiveDashboard();
+            }
+        }
+
+
+
+    </script>
+</body>
+</html>
